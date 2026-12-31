@@ -29,8 +29,10 @@ export async function generateMetadata(): Promise<Metadata> {
     description: settings.siteDescription || settings.siteSubtitle,
     icons: {
       icon: [
+        { url: "/favicon.ico", sizes: "any" },
         { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
       ],
+      shortcut: "/favicon.ico",
       apple: "/brand/apple-touch-icon.png",
     },
     openGraph: {
