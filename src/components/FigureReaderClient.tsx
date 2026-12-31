@@ -4,15 +4,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUp,
   BookOpen,
   Check,
   Clock,
   ExternalLink,
+  Eye,
   FileImage,
   Grid2x2,
   List,
+  Maximize2,
   Moon,
   Play,
   PlayCircle,
@@ -27,7 +30,7 @@ import {
 } from "lucide-react";
 import { extractYouTubeVideoId, getSectionMeta } from "@/lib/sections";
 import { buildMediaUrl } from "@/lib/media-url";
-import type { PublicFigureDetail } from "@/lib/types";
+import type { CompactReference, PublicFigureDetail } from "@/lib/types";
 import { useTheme, type ReadingTheme } from "./ThemeProvider";
 import { ReportMarkdownRenderer } from "./ReportMarkdownRenderer";
 import {
@@ -44,6 +47,7 @@ const EvidenceViewerModal = dynamic(loadEvidenceModal, {
 });
 
 const INITIAL_GALLERY_BATCH = 12;
+const HERO_PREVIEW_COUNT = 10;
 
 interface FigureReaderClientProps {
   figure: PublicFigureDetail;
@@ -60,7 +64,8 @@ function ReadingProgressBar() {
       rafId = 0;
       const doc = document.documentElement;
       const total = doc.scrollHeight - doc.clientHeight;
-      const ratio = total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
+      const ratio =
+        total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
       if (barRef.current) {
         barRef.current.style.transform = `scaleX(${ratio})`;
       }
@@ -91,7 +96,11 @@ function ReadingProgressBar() {
   );
 }
 
-const THEME_BUTTONS: { id: ReadingTheme; label: string; icon: React.ReactNode }[] = [
+const THEME_BUTTONS: {
+  id: ReadingTheme;
+  label: string;
+  icon: React.ReactNode;
+}[] = [
   { id: "parchment", label: "مخطوطة", icon: <ScrollText className="w-4 h-4" /> },
   { id: "light", label: "نهاري", icon: <Sun className="w-4 h-4" /> },
   { id: "dark", label: "ليلي", icon: <Moon className="w-4 h-4" /> },
@@ -102,6 +111,7 @@ export function FigureReaderClient({
   socialChannels,
 }: FigureReaderClientProps) {
   const { theme, setTheme, fontScale, setFontScale } = useTheme();
+  const [viewMode, setViewMode] = useState<"report" | "evidence">("report");
   const [activeRef, setActiveRef] = useState<number | null>(null);
   const [drawer, setDrawer] = useState<"none" | "toc" | "display">("none");
   const [activeSectionId, setActiveSectionId] = useState<string>(
@@ -118,6 +128,7 @@ export function FigureReaderClient({
   );
 
   const gallerySentinelRef = useRef<HTMLDivElement>(null);
+  const contentAnchorRef = useRef<HTMLDivElement>(null);
   const modalPrefetchedRef = useRef(false);
   const dockVisibleRef = useRef(true);
   const showTopBtnRef = useRef(false);
@@ -130,6 +141,25 @@ export function FigureReaderClient({
 
   const sectionMeta = getSectionMeta(figure.section);
   const youtubeVideoId = extractYouTubeVideoId(figure.youtubeUrl);
+
+  const availableRefs = useMemo(
+    () => figure.references.filter((r) => r.exists),
+    [figure.references]
+  );
+
+  const heroPreviewRefs = useMemo(
+    () =>
+      (availableRefs.length > 0 ? availableRefs : figure.references).slice(
+        0,
+        HERO_PREVIEW_COUNT
+      ),
+    [availableRefs, figure.references]
+  );
+
+  const sidebarPreviewRefs = useMemo(
+    () => heroPreviewRefs.slice(0, 3),
+    [heroPreviewRefs]
+  );
 
   const dossierShorts = useMemo(
     () =>
@@ -159,13 +189,50 @@ export function FigureReaderClient({
     }
   };
 
+  // Support optional ?view=docs or #evidence-gallery deep link
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (
+      params.get("view") === "docs" ||
+      window.location.hash === "#evidence-gallery"
+    ) {
+      setViewMode("evidence");
+      setShowAllGallery(true);
+    }
+  }, []);
+
   // Stable callback so memoized ReportMarkdownRenderer NEVER re-renders unnecessarily
   const handleOpenReference = useCallback((refNum: number) => {
     setActiveRef(refNum);
   }, []);
 
+  const switchToEvidenceArchive = useCallback(() => {
+    setViewMode("evidence");
+    setShowAllGallery(true);
+    setDrawer("none");
+    window.requestAnimationFrame(() => {
+      contentAnchorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  }, []);
+
+  const switchToReport = useCallback(() => {
+    setViewMode("report");
+    setDrawer("none");
+    window.requestAnimationFrame(() => {
+      contentAnchorRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  }, []);
+
   // IntersectionObserver for active TOC section (zero scroll-handler layout thrashing!)
   useEffect(() => {
+    if (viewMode !== "report") return;
     const headings = figure.toc
       .map((item) => document.getElementById(item.id))
       .filter((el): el is HTMLElement => Boolean(el));
@@ -180,12 +247,12 @@ export function FigureReaderClient({
           }
         }
       },
-      { rootMargin: "-15% 0px -70% 0px", threshold: 0 }
+      { rootMargin: "-18% 0px -68% 0px", threshold: 0 }
     );
 
     for (const h of headings) observer.observe(h);
     return () => observer.disconnect();
-  }, [figure.toc]);
+  }, [figure.toc, viewMode]);
 
   // Smart auto-hide mobile bottom thumb dock (hides on scroll down, shows on scroll up)
   useEffect(() => {
@@ -243,13 +310,16 @@ export function FigureReaderClient({
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [showAllGallery]);
+  }, [showAllGallery, viewMode]);
 
   // Silently warm the lazy viewer modal chunk during browser idle time
   useEffect(() => {
     const idleCb = (
       window as unknown as {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        requestIdleCallback?: (
+          cb: () => void,
+          opts?: { timeout: number }
+        ) => number;
         cancelIdleCallback?: (id: number) => void;
       }
     ).requestIdleCallback;
@@ -274,17 +344,34 @@ export function FigureReaderClient({
       (r) =>
         String(r.refNumber).includes(q) ||
         r.source.toLowerCase().includes(q) ||
+        r.bookTitle.toLowerCase().includes(q) ||
+        r.author.toLowerCase().includes(q) ||
         r.topic.toLowerCase().includes(q)
     );
   }, [figure.references, refSearch]);
 
   const displayedCardRefs = useMemo(() => {
-    if (showAllGallery || refSearch.trim()) return filteredRefs;
+    if (viewMode === "evidence" || showAllGallery || refSearch.trim()) {
+      return filteredRefs;
+    }
     return filteredRefs.slice(0, INITIAL_GALLERY_BATCH);
-  }, [filteredRefs, showAllGallery, refSearch]);
+  }, [filteredRefs, showAllGallery, refSearch, viewMode]);
 
   const jumpToSection = (id: string) => {
     setDrawer("none");
+    if (id === "evidence-gallery") {
+      switchToEvidenceArchive();
+      return;
+    }
+    if (viewMode !== "report") {
+      setViewMode("report");
+      window.setTimeout(() => {
+        document
+          .getElementById(id)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+      return;
+    }
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -300,17 +387,390 @@ export function FigureReaderClient({
     if (first) setActiveRef(first.refNumber);
   };
 
+  const renderEvidenceCard = (ref: CompactReference, fullWidthMode: boolean) => {
+    const thumbSrc = ref.exists
+      ? buildMediaUrl(figure.slug, ref.filename, "thumb", ref.mtime)
+      : null;
+    return (
+      <button
+        key={ref.refNumber}
+        type="button"
+        onClick={() => setActiveRef(ref.refNumber)}
+        onPointerEnter={prefetchModal}
+        className="perf-card group text-right overflow-hidden rounded-2xl border transition-all active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-lg cursor-pointer flex flex-col"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-warm)",
+          boxShadow: "var(--shadow-card)",
+        }}
+      >
+        <div
+          className={`relative w-full overflow-hidden border-b flex items-center justify-center ${
+            fullWidthMode ? "aspect-[16/11]" : "aspect-[16/10]"
+          }`}
+          style={{
+            borderColor: "var(--border-warm)",
+            backgroundColor: "var(--bg-subtle)",
+          }}
+        >
+          {thumbSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={thumbSrc}
+              alt={`وثيقة ${ref.refNumber} — ${ref.bookTitle}`}
+              width={360}
+              height={225}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex flex-col items-center gap-1 text-[11px] opacity-50">
+              <FileImage className="w-5 h-5" />
+              <span>{ref.filename}</span>
+            </div>
+          )}
+
+          {/* Crisp numbered document badge */}
+          <span
+            className="absolute top-2 right-2 rounded-lg px-2.5 py-0.5 text-[11px] sm:text-xs font-bold shadow-sm tabular-nums"
+            style={{
+              backgroundColor: "var(--accent-burgundy)",
+              color: "#FFFDF8",
+            }}
+          >
+            وثيقة {ref.refNumber}
+          </span>
+
+          {/* Desktop hover zoom hint */}
+          <span className="hidden sm:inline-flex items-center gap-1 absolute bottom-2 left-2 rounded-lg bg-black/75 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xs">
+            <Maximize2 className="w-3 h-3 text-[#E8C67D]" />
+            <span>تكبير</span>
+          </span>
+        </div>
+
+        <div className="p-2.5 sm:p-3.5 flex-1 flex flex-col">
+          <h3
+            className="font-editorial text-sm sm:text-base font-bold leading-snug line-clamp-1 group-hover:text-[var(--accent-burgundy)] transition-colors"
+            style={{ color: "var(--ink-primary)" }}
+          >
+            {ref.bookTitle}
+          </h3>
+          {ref.author && (
+            <p
+              className="mt-0.5 text-[11px] font-medium line-clamp-1"
+              style={{ color: "var(--accent-gold)" }}
+            >
+              {ref.author}
+            </p>
+          )}
+          <p
+            className="mt-1 text-[11px] sm:text-xs leading-relaxed line-clamp-2"
+            style={{ color: "var(--ink-secondary)" }}
+          >
+            {ref.topic}
+          </p>
+        </div>
+      </button>
+    );
+  };
+
+  const renderEvidenceGallerySection = (fullWidthMode: boolean) => (
+    <section
+      id="evidence-gallery"
+      className={
+        fullWidthMode
+          ? "scroll-mt-32"
+          : "mt-12 scroll-mt-32 border-t pt-8"
+      }
+      style={fullWidthMode ? undefined : { borderColor: "var(--border-strong)" }}
+    >
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+        <div>
+          <span
+            className="inline-flex items-center gap-1.5 text-xs font-bold"
+            style={{ color: "var(--accent-gold)" }}
+          >
+            <FileImage className="w-3.5 h-3.5" />
+            <span>أرشيف المصادر المصوّرة عالية الدقة</span>
+          </span>
+          <h2
+            className="font-editorial text-2xl sm:text-3xl font-bold mt-0.5"
+            style={{ color: "var(--ink-primary)" }}
+          >
+            ثبت الوثائق المصوّرة ({figure.references.length})
+          </h2>
+          <p
+            className="mt-0.5 text-xs sm:text-sm"
+            style={{ color: "var(--ink-muted)" }}
+          >
+            اضغط على أي وثيقة لفتح صورة صفحة الكتاب الأصلية مع التكبير والتنقل السريع.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 self-start sm:self-end">
+          <button
+            type="button"
+            onClick={openFirstEvidence}
+            onPointerEnter={prefetchModal}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold shadow-xs active:scale-95 transition-transform cursor-pointer"
+            style={{
+              backgroundColor: "var(--accent-burgundy)",
+              color: "#FFFDF8",
+            }}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>العارض المكبّر</span>
+          </button>
+
+          <div
+            className="inline-flex rounded-xl border p-0.5"
+            style={{
+              backgroundColor: "var(--bg-subtle)",
+              borderColor: "var(--border-warm)",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setGalleryMode("cards")}
+              className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
+              style={{
+                backgroundColor:
+                  galleryMode === "cards" ? "var(--bg-surface)" : "transparent",
+                color:
+                  galleryMode === "cards"
+                    ? "var(--accent-burgundy)"
+                    : "var(--ink-muted)",
+              }}
+            >
+              <Grid2x2 className="w-3.5 h-3.5" />
+              بطاقات
+            </button>
+            <button
+              type="button"
+              onClick={() => setGalleryMode("table")}
+              className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
+              style={{
+                backgroundColor:
+                  galleryMode === "table" ? "var(--bg-surface)" : "transparent",
+                color:
+                  galleryMode === "table"
+                    ? "var(--accent-burgundy)"
+                    : "var(--ink-muted)",
+              }}
+            >
+              <TableProperties className="w-3.5 h-3.5" />
+              جدول
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Search Bar */}
+      <div className="relative mb-3.5">
+        <Search
+          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4"
+          style={{ color: "var(--ink-muted)" }}
+        />
+        <input
+          type="text"
+          value={refSearch}
+          onChange={(e) => setRefSearch(e.target.value)}
+          placeholder="ابحث برقم الوثيقة (مثلاً: 10) أو اسم الكتاب أو المؤلف..."
+          className="w-full min-h-[44px] rounded-xl border py-2.5 pr-10 pl-10 text-sm outline-none transition-colors focus:border-[var(--accent-gold)]"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--border-warm)",
+            color: "var(--ink-primary)",
+          }}
+        />
+        {refSearch && (
+          <button
+            type="button"
+            onClick={() => setRefSearch("")}
+            aria-label="مسح البحث"
+            className="absolute left-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
+            style={{ color: "var(--ink-muted)" }}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* 1-Tap Quick-Jump Document Number Bar (ideal for viewers checking ref # from YouTube!) */}
+      {!refSearch.trim() && figure.references.length > 0 && (
+        <div
+          className="mb-5 rounded-xl border p-2.5 sm:p-3"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--border-warm)",
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span
+              className="text-[11px] sm:text-xs font-bold"
+              style={{ color: "var(--ink-secondary)" }}
+            >
+              انتقال فوري برقم الوثيقة:
+            </span>
+            <span
+              className="text-[11px]"
+              style={{ color: "var(--ink-muted)" }}
+            >
+              اضغط الرقم لفتح الصفحة فوراً
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap no-scrollbar pb-0.5">
+            {figure.references.map((ref) => (
+              <button
+                key={ref.refNumber}
+                type="button"
+                onClick={() => setActiveRef(ref.refNumber)}
+                onPointerEnter={prefetchModal}
+                title={`${ref.refNumber} — ${ref.bookTitle}`}
+                className="shrink-0 h-8 min-w-[34px] px-2 rounded-lg border text-xs font-bold tabular-nums transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                style={{
+                  backgroundColor: ref.exists
+                    ? "var(--bg-subtle)"
+                    : "transparent",
+                  borderColor: ref.exists
+                    ? "var(--border-strong)"
+                    : "var(--border-warm)",
+                  color: ref.exists
+                    ? "var(--accent-burgundy)"
+                    : "var(--ink-muted)",
+                  opacity: ref.exists ? 1 : 0.45,
+                }}
+              >
+                {ref.refNumber}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {galleryMode === "cards" ? (
+        <>
+          <div ref={gallerySentinelRef} aria-hidden="true" />
+          <div
+            className={
+              fullWidthMode
+                ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+                : "grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4"
+            }
+          >
+            {displayedCardRefs.map((ref) =>
+              renderEvidenceCard(ref, fullWidthMode)
+            )}
+          </div>
+          {!fullWidthMode &&
+            !showAllGallery &&
+            !refSearch.trim() &&
+            filteredRefs.length > displayedCardRefs.length && (
+              <div className="mt-5 text-center">
+                <button
+                  type="button"
+                  onClick={() => setShowAllGallery(true)}
+                  className="inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors hover:opacity-90 cursor-pointer"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-strong)",
+                    color: "var(--accent-burgundy)",
+                  }}
+                >
+                  <FileImage className="w-4 h-4" />
+                  <span>عرض جميع الوثائق ({filteredRefs.length})</span>
+                </button>
+              </div>
+            )}
+        </>
+      ) : (
+        <div
+          className="overflow-x-auto rounded-xl border"
+          style={{
+            borderColor: "var(--border-warm)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+        >
+          <table className="w-full min-w-[480px] border-collapse text-right text-xs sm:text-sm">
+            <thead style={{ backgroundColor: "var(--bg-subtle)" }}>
+              <tr>
+                <th className="px-3 py-2.5 font-bold">#</th>
+                <th className="px-3 py-2.5 font-bold">المصدر والمؤلف</th>
+                <th className="px-3 py-2.5 font-bold">موضوع الوثيقة</th>
+                <th className="px-3 py-2.5 font-bold text-center">عرض</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRefs.map((ref) => (
+                <tr
+                  key={ref.refNumber}
+                  onClick={() => setActiveRef(ref.refNumber)}
+                  className="border-t transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  style={{ borderColor: "var(--border-warm)" }}
+                >
+                  <td
+                    className="px-3 py-2.5 font-bold tabular-nums"
+                    style={{ color: "var(--accent-burgundy)" }}
+                  >
+                    [{ref.refNumber}]
+                  </td>
+                  <td className="px-3 py-2.5 font-medium">{ref.source}</td>
+                  <td
+                    className="px-3 py-2.5"
+                    style={{ color: "var(--ink-secondary)" }}
+                  >
+                    {ref.topic}
+                  </td>
+                  <td className="px-3 py-2.5 text-center">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold"
+                      style={{
+                        backgroundColor: ref.exists
+                          ? "var(--accent-gold-soft)"
+                          : "var(--bg-subtle)",
+                        color: ref.exists
+                          ? "var(--accent-burgundy)"
+                          : "var(--ink-muted)",
+                      }}
+                    >
+                      <FileImage className="w-3 h-3" />
+                      {ref.exists ? "عرض" : "مفقود"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {filteredRefs.length === 0 && (
+        <div
+          className="rounded-2xl border p-8 text-center text-sm"
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--border-warm)",
+            color: "var(--ink-muted)",
+          }}
+        >
+          لا توجد وثائق مطابقة لـ «{refSearch}».
+        </div>
+      )}
+    </section>
+  );
+
   return (
     <>
       <ReadingProgressBar />
 
-      {/* Mobile-First Editorial Hero Header (compact so prose begins above the fold on phones) */}
+      {/* Editorial Hero Header + Above-the-Fold Visual Evidence Strip */}
       <section
         className="border-b manuscript-bg"
         style={{ borderColor: "var(--border-warm)" }}
       >
-        <div className="mx-auto max-w-5xl px-3.5 py-4 sm:px-4 sm:py-9">
-          <div className="mb-2.5 sm:mb-4 flex items-center justify-between gap-2">
+        <div className="mx-auto max-w-6xl px-3.5 py-4 sm:px-4 sm:py-7">
+          <div className="mb-2.5 sm:mb-3.5 flex items-center justify-between gap-2">
             <Link
               href={`/section/${figure.section}`}
               className="inline-flex min-h-[36px] items-center gap-1.5 text-xs sm:text-sm font-semibold transition-opacity hover:opacity-75"
@@ -334,8 +794,8 @@ export function FigureReaderClient({
           </div>
 
           <div
-            className={`grid gap-4 sm:gap-5 items-center ${
-              figure.coverImage ? "md:grid-cols-[1fr_220px]" : ""
+            className={`grid gap-4 sm:gap-6 items-center ${
+              figure.coverImage ? "md:grid-cols-[1fr_210px]" : ""
             }`}
           >
             <div>
@@ -348,7 +808,7 @@ export function FigureReaderClient({
                 </p>
               )}
               <h1
-                className="font-editorial text-[1.48rem] sm:text-4xl lg:text-[2.6rem] font-bold leading-snug"
+                className="font-editorial text-[1.48rem] sm:text-4xl lg:text-[2.55rem] font-bold leading-snug"
                 style={{ color: "var(--ink-primary)" }}
               >
                 {figure.title}
@@ -362,24 +822,45 @@ export function FigureReaderClient({
                 </p>
               )}
 
-              {/* Mobile-First Touch-Friendly Action Strip (44px tap targets) */}
+              {/* Touch-Friendly Action Strip */}
               <div className="mt-3.5 sm:mt-4 flex flex-wrap items-center gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={openFirstEvidence}
-                  onPointerEnter={prefetchModal}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 font-bold shadow-xs active:scale-95 transition-transform cursor-pointer"
-                  style={{
-                    backgroundColor: "var(--accent-burgundy)",
-                    color: "#FFFDF8",
-                  }}
-                >
-                  <FileImage className="w-3.5 h-3.5" />
-                  <span>تصفّح {figure.references.length} وثيقة مصوّرة</span>
-                </button>
+                {figure.references.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={switchToEvidenceArchive}
+                    onPointerEnter={prefetchModal}
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 font-bold shadow-sm active:scale-95 transition-transform cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--accent-burgundy)",
+                      color: "#FFFDF8",
+                    }}
+                  >
+                    <FileImage className="w-4 h-4" />
+                    <span>
+                      تصفّح {figure.references.length} وثيقة مصوّرة
+                    </span>
+                  </button>
+                )}
+
+                {figure.references.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={openFirstEvidence}
+                    onPointerEnter={prefetchModal}
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 py-2 font-bold active:scale-95 transition-all hover:opacity-90 cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--accent-gold)",
+                      color: "var(--accent-burgundy)",
+                    }}
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" />
+                    <span>العارض المكبّر</span>
+                  </button>
+                )}
 
                 <span
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 py-1.5"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 py-1.5"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border-warm)",
@@ -401,9 +882,12 @@ export function FigureReaderClient({
                       setPlayingVideo(true);
                       document
                         .getElementById("episode-video")
-                        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        ?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "center",
+                        });
                     }}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-semibold cursor-pointer active:scale-95 transition-all hover:opacity-90"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 font-semibold cursor-pointer active:scale-95 transition-all hover:opacity-90"
                     style={{
                       backgroundColor: "rgba(220, 38, 38, 0.10)",
                       borderColor: "rgba(220, 38, 38, 0.35)",
@@ -411,14 +895,14 @@ export function FigureReaderClient({
                     }}
                   >
                     <PlayCircle className="w-3.5 h-3.5" />
-                    <span>شاهد الحلقة على يوتيوب</span>
+                    <span>الحلقة على يوتيوب</span>
                   </a>
                 )}
 
                 <button
                   type="button"
                   onClick={handleCopyShareLink}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-medium cursor-pointer active:scale-95 transition-all hover:opacity-90"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 font-medium cursor-pointer active:scale-95 transition-all hover:opacity-90"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border-warm)",
@@ -429,7 +913,9 @@ export function FigureReaderClient({
                   {copiedLink ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-green-600" />
-                      <span className="text-green-700 font-semibold">تم النسخ</span>
+                      <span className="text-green-700 font-semibold">
+                        تم النسخ
+                      </span>
                     </>
                   ) : (
                     <>
@@ -439,20 +925,6 @@ export function FigureReaderClient({
                   )}
                 </button>
               </div>
-
-              {/* Compact reading tip */}
-              <p
-                className="mt-2.5 flex items-center gap-1.5 text-[11px] sm:text-xs"
-                style={{ color: "var(--ink-muted)" }}
-              >
-                <BookOpen
-                  className="w-3.5 h-3.5 shrink-0"
-                  style={{ color: "var(--accent-gold)" }}
-                />
-                <span>
-                  اضغط على أي رقم وثيقة داخل النص لعرض صورة صفحة الكتاب فوراً.
-                </span>
-              </p>
             </div>
 
             {figure.coverImage && (
@@ -475,12 +947,150 @@ export function FigureReaderClient({
             )}
           </div>
 
+          {/* Instant Above-the-Fold Visual Book Scans Strip (Desktop & Mobile!) */}
+          {heroPreviewRefs.length > 0 && (
+            <div
+              className="mt-5 rounded-2xl border p-3 sm:p-4"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-strong)",
+                boxShadow: "var(--shadow-card)",
+              }}
+            >
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                    style={{
+                      backgroundColor: "var(--accent-burgundy)",
+                      color: "#FFFDF8",
+                    }}
+                  >
+                    <FileImage className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2
+                      className="text-xs sm:text-sm font-bold leading-tight truncate"
+                      style={{ color: "var(--ink-primary)" }}
+                    >
+                      الوثائق المصوّرة من أمهات الكتب
+                    </h2>
+                    <p
+                      className="text-[11px] truncate"
+                      style={{ color: "var(--ink-muted)" }}
+                    >
+                      اضغط أي صفحة لعرضها بالحجم الكامل والتكبير الفوري
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={switchToEvidenceArchive}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-all hover:opacity-85 active:scale-95 cursor-pointer"
+                  style={{
+                    backgroundColor: "var(--accent-gold-soft)",
+                    borderColor: "var(--accent-gold)",
+                    color: "var(--accent-burgundy)",
+                  }}
+                >
+                  <span>الكل ({figure.references.length})</span>
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                {heroPreviewRefs.map((ref) => {
+                  const thumbSrc = ref.exists
+                    ? buildMediaUrl(figure.slug, ref.filename, "thumb", ref.mtime)
+                    : null;
+                  return (
+                    <button
+                      key={ref.refNumber}
+                      type="button"
+                      onClick={() => setActiveRef(ref.refNumber)}
+                      onPointerEnter={prefetchModal}
+                      className="group shrink-0 w-[148px] sm:w-[178px] text-right overflow-hidden rounded-xl border transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-95 cursor-pointer flex flex-col"
+                      style={{
+                        backgroundColor: "var(--bg-page)",
+                        borderColor: "var(--border-warm)",
+                      }}
+                    >
+                      <div
+                        className="relative aspect-[16/10] w-full overflow-hidden border-b flex items-center justify-center"
+                        style={{
+                          borderColor: "var(--border-warm)",
+                          backgroundColor: "var(--bg-subtle)",
+                        }}
+                      >
+                        {thumbSrc ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={thumbSrc}
+                            alt={`وثيقة ${ref.refNumber}`}
+                            width={240}
+                            height={150}
+                            loading="eager"
+                            decoding="async"
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <FileImage className="w-5 h-5 opacity-40" />
+                        )}
+                        <span
+                          className="absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums shadow-xs"
+                          style={{
+                            backgroundColor: "var(--accent-burgundy)",
+                            color: "#FFFDF8",
+                          }}
+                        >
+                          {ref.refNumber}
+                        </span>
+                      </div>
+                      <div className="p-2 flex-1">
+                        <p
+                          className="font-editorial text-xs sm:text-sm font-bold leading-snug line-clamp-1 group-hover:text-[var(--accent-burgundy)]"
+                          style={{ color: "var(--ink-primary)" }}
+                        >
+                          {ref.bookTitle}
+                        </p>
+                        <p
+                          className="mt-0.5 text-[10px] sm:text-[11px] line-clamp-1"
+                          style={{ color: "var(--ink-muted)" }}
+                        >
+                          {ref.topic}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+
+                {figure.references.length > heroPreviewRefs.length && (
+                  <button
+                    type="button"
+                    onClick={switchToEvidenceArchive}
+                    className="shrink-0 w-[132px] sm:w-[152px] rounded-xl border-2 border-dashed p-3 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:opacity-90 active:scale-95 cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--accent-gold-soft)",
+                      borderColor: "var(--accent-gold)",
+                      color: "var(--accent-burgundy)",
+                    }}
+                  >
+                    <span className="text-lg sm:text-xl font-bold tabular-nums">
+                      +{figure.references.length - heroPreviewRefs.length}
+                    </span>
+                    <span className="text-xs font-bold leading-snug">
+                      عرض كل الوثائق ({figure.references.length})
+                    </span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Zero-JS Click-to-Play YouTube Episode Facade + Per-Dossier Shorts */}
           {(youtubeVideoId || dossierShorts.length > 0) && (
-            <div
-              id="episode-video"
-              className="mt-5 scroll-mt-20 space-y-3"
-            >
+            <div id="episode-video" className="mt-5 scroll-mt-24 space-y-3">
               {youtubeVideoId && (
                 <div
                   className="overflow-hidden rounded-2xl border shadow-md"
@@ -526,11 +1136,17 @@ export function FigureReaderClient({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 bg-[#161310] px-3.5 py-2.5 text-xs text-white/80">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
-                      <SocialPlatformIcon platform="youtube" className="w-4 h-4 text-[#EF4444]" />
+                      <SocialPlatformIcon
+                        platform="youtube"
+                        className="w-4 h-4 text-[#EF4444]"
+                      />
                       <span>الحلقة الوثائقية المصوّرة</span>
                     </span>
                     <a
-                      href={figure.youtubeUrl || `https://www.youtube.com/watch?v=${youtubeVideoId}`}
+                      href={
+                        figure.youtubeUrl ||
+                        `https://www.youtube.com/watch?v=${youtubeVideoId}`
+                      }
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 font-semibold text-[#E8C67D] hover:underline"
@@ -563,7 +1179,10 @@ export function FigureReaderClient({
                         color: s.accentColor,
                       }}
                     >
-                      <SocialPlatformIcon platform={s.platform} className="w-3.5 h-3.5" />
+                      <SocialPlatformIcon
+                        platform={s.platform}
+                        className="w-3.5 h-3.5"
+                      />
                       <span>شاهد على {s.label}</span>
                     </a>
                   ))}
@@ -574,332 +1193,221 @@ export function FigureReaderClient({
         </div>
       </section>
 
-      {/* Main Reader Grid (Mobile-first generous width + Desktop TOC Sidebar) */}
-      <div className="mx-auto max-w-6xl px-3.5 sm:px-4 pt-5 sm:pt-7 pb-28 lg:pb-12 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-10">
-        {/* Desktop Sticky Sidebar */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-20 space-y-5">
+      {/* Prominent Sticky Evidence-First Mode Switcher (Desktop & Mobile) */}
+      {figure.references.length > 0 && (
+        <div
+          ref={contentAnchorRef}
+          className="sticky top-[53px] sm:top-[57px] z-20 border-b backdrop-blur-md transition-colors scroll-mt-14"
+          style={{
+            backgroundColor:
+              "color-mix(in srgb, var(--bg-page) 93%, transparent)",
+            borderColor: "var(--border-strong)",
+          }}
+        >
+          <div className="mx-auto max-w-6xl px-3.5 sm:px-4 py-2 flex items-center justify-between gap-2">
             <div
-              className="rounded-xl border p-3.5"
+              className="grid grid-cols-2 sm:inline-flex flex-1 sm:flex-none items-center gap-1 rounded-xl border p-1"
               style={{
-                backgroundColor: "var(--bg-surface)",
+                backgroundColor: "var(--bg-subtle)",
                 borderColor: "var(--border-warm)",
               }}
+              role="tablist"
+              aria-label="طريقة عرض الملف"
             >
-              <div className="flex items-center justify-between text-xs font-semibold mb-2">
-                <span style={{ color: "var(--ink-secondary)" }}>حجم الخط</span>
-                <span
-                  className="tabular-nums"
-                  style={{ color: "var(--accent-gold)" }}
-                >
-                  {Math.round(fontScale * 100)}%
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setFontScale(fontScale - 0.08)}
-                  className="flex-1 rounded-lg border py-1.5 text-xs font-bold hover:opacity-80 cursor-pointer"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-warm)",
-                  }}
-                >
-                  أ-
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFontScale(1)}
-                  className="rounded-lg border px-2.5 py-1.5 text-xs hover:opacity-80 cursor-pointer"
-                  style={{ borderColor: "var(--border-warm)" }}
-                >
-                  100%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFontScale(fontScale + 0.08)}
-                  className="flex-1 rounded-lg border py-1.5 text-xs font-bold hover:opacity-80 cursor-pointer"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-warm)",
-                  }}
-                >
-                  أ+
-                </button>
-              </div>
-            </div>
-
-            {figure.toc.length > 0 && (
-              <nav
-                className="rounded-xl border p-4"
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "evidence"}
+                onClick={switchToEvidenceArchive}
+                onPointerEnter={prefetchModal}
+                className="flex min-h-[38px] items-center justify-center gap-2 rounded-lg px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-bold transition-all cursor-pointer"
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-warm)",
+                  backgroundColor:
+                    viewMode === "evidence"
+                      ? "var(--accent-burgundy)"
+                      : "transparent",
+                  color:
+                    viewMode === "evidence" ? "#FFFDF8" : "var(--ink-primary)",
+                  boxShadow:
+                    viewMode === "evidence"
+                      ? "0 2px 10px rgba(123, 36, 42, 0.28)"
+                      : "none",
                 }}
               >
-                <h2
-                  className="mb-3 flex items-center gap-2 text-xs font-bold"
-                  style={{ color: "var(--accent-gold)" }}
+                <FileImage className="w-4 h-4 shrink-0" />
+                <span>الوثائق المصوّرة</span>
+                <span
+                  className="rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums"
+                  style={{
+                    backgroundColor:
+                      viewMode === "evidence"
+                        ? "rgba(255,255,255,0.22)"
+                        : "var(--accent-burgundy)",
+                    color: "#FFFDF8",
+                  }}
                 >
-                  <List className="w-3.5 h-3.5" />
-                  <span>محاور الدراسة</span>
-                </h2>
-                <ul className="space-y-1 text-xs leading-relaxed">
-                  {figure.toc.map((item) => {
-                    const active = activeSectionId === item.id;
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => jumpToSection(item.id)}
-                          className="w-full text-right rounded-lg px-2.5 py-2 transition-colors cursor-pointer"
-                          style={{
-                            backgroundColor: active
-                              ? "var(--accent-gold-soft)"
-                              : "transparent",
-                            color: active
-                              ? "var(--accent-burgundy)"
-                              : "var(--ink-secondary)",
-                            fontWeight: active ? 700 : 400,
-                          }}
-                        >
-                          {item.text}
-                        </button>
-                      </li>
-                    );
-                  })}
-                  <li
-                    className="pt-1.5 mt-1 border-t"
-                    style={{ borderColor: "var(--border-warm)" }}
-                  >
-                    <a
-                      href="#evidence-gallery"
-                      className="flex items-center justify-between rounded-lg px-2.5 py-2 font-semibold hover:opacity-80"
-                      style={{ color: "var(--accent-burgundy)" }}
-                    >
-                      <span>ثبت الوثائق المصوّرة</span>
-                      <span
-                        className="rounded-full px-2 py-0.5 text-[11px]"
-                        style={{ backgroundColor: "var(--accent-gold-soft)" }}
-                      >
-                        {figure.references.length}
-                      </span>
-                    </a>
-                  </li>
-                </ul>
-              </nav>
-            )}
+                  {figure.references.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "report"}
+                onClick={switchToReport}
+                className="flex min-h-[38px] items-center justify-center gap-2 rounded-lg px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-bold transition-all cursor-pointer"
+                style={{
+                  backgroundColor:
+                    viewMode === "report" ? "var(--bg-surface)" : "transparent",
+                  color:
+                    viewMode === "report"
+                      ? "var(--accent-burgundy)"
+                      : "var(--ink-secondary)",
+                  boxShadow:
+                    viewMode === "report" ? "var(--shadow-card)" : "none",
+                }}
+              >
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>الدراسة الكاملة</span>
+              </button>
+            </div>
+
+            <div className="hidden md:flex items-center gap-2">
+              <span
+                className="text-xs flex items-center gap-1.5"
+                style={{ color: "var(--ink-muted)" }}
+              >
+                <BookOpen
+                  className="w-3.5 h-3.5"
+                  style={{ color: "var(--accent-gold)" }}
+                />
+                <span>اضغط أي رقم وثيقة داخل النص لفتح صفحتها</span>
+              </span>
+              <button
+                type="button"
+                onClick={openFirstEvidence}
+                onPointerEnter={prefetchModal}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-all hover:opacity-90 cursor-pointer"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--accent-gold)",
+                  color: "var(--accent-burgundy)",
+                }}
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span>فتح العارض المكبّر</span>
+              </button>
+            </div>
           </div>
-        </aside>
+        </div>
+      )}
 
-        {/* Main Article Column */}
-        <article className="min-w-0 max-w-3xl">
-          <ReportMarkdownRenderer
-            html={figure.bodyHtml}
-            onOpenReference={handleOpenReference}
-            onHintInteract={prefetchModal}
-          />
+      {/* Main Content Area: Full-Width Evidence Archive OR Report + Prominent Sidebar */}
+      {viewMode === "evidence" && figure.references.length > 0 ? (
+        <div className="mx-auto max-w-6xl px-3.5 sm:px-4 pt-6 pb-28 lg:pb-14">
+          {renderEvidenceGallerySection(true)}
 
-          {/* Channel & Shorts Follow Card (auto-shown once social links are added in /admin) */}
-          {channelSocials.length > 0 && (
-            <div
-              className="mt-8 rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+          <div className="mt-8 text-center">
+            <button
+              type="button"
+              onClick={switchToReport}
+              className="inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-bold transition-all hover:opacity-90 active:scale-95 cursor-pointer"
               style={{
                 backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-warm)",
-                boxShadow: "var(--shadow-card)",
+                borderColor: "var(--border-strong)",
+                color: "var(--accent-burgundy)",
               }}
             >
-              <div>
-                <p
-                  className="font-editorial text-lg font-bold"
-                  style={{ color: "var(--ink-primary)" }}
-                >
-                  تابع الحلقات الكاملة والمقاطع القصيرة
-                </p>
-                <p
-                  className="text-xs mt-0.5"
-                  style={{ color: "var(--ink-muted)" }}
-                >
-                  اشترك في القناة وتابع المقاطع التوثيقية السريعة فور صدورها.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {channelSocials.map((s) => (
-                  <a
-                    key={s.platform}
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold active:scale-95 transition-all hover:opacity-90"
-                    style={{
-                      backgroundColor: s.accentBg,
-                      borderColor: s.accentBorder,
-                      color: s.accentColor,
-                    }}
-                  >
-                    <SocialPlatformIcon platform={s.platform} className="w-4 h-4" />
-                    <span>
-                      {s.platform === "youtube" ? "قناة يوتيوب" : s.label}
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Optimized Interactive Evidence Gallery */}
-          {figure.references.length > 0 && (
-            <section
-              id="evidence-gallery"
-              className="mt-12 scroll-mt-20 border-t pt-8"
-              style={{ borderColor: "var(--border-strong)" }}
-            >
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
-                <div>
-                  <span
-                    className="text-xs font-bold"
-                    style={{ color: "var(--accent-gold)" }}
-                  >
-                    أرشيف المصادر المصوّرة
-                  </span>
-                  <h2
-                    className="font-editorial text-2xl sm:text-3xl font-bold mt-0.5"
-                    style={{ color: "var(--ink-primary)" }}
-                  >
-                    ثبت الوثائق ({figure.references.length})
-                  </h2>
-                </div>
-
+              <BookOpen className="w-4 h-4" />
+              <span>قراءة الدراسة التوثيقية الكاملة</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-6xl px-3.5 sm:px-4 pt-5 sm:pt-7 pb-28 lg:pb-12 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
+          {/* Desktop Sticky Sidebar — Evidence Card FIRST so it's impossible to miss! */}
+          <aside className="hidden lg:block">
+            <div className="sticky top-[122px] space-y-4">
+              {/* PROMINENT TOP CARD: ثبت الوثائق المصوّرة */}
+              {figure.references.length > 0 && (
                 <div
-                  className="inline-flex self-start rounded-xl border p-0.5"
-                  style={{
-                    backgroundColor: "var(--bg-subtle)",
-                    borderColor: "var(--border-warm)",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setGalleryMode("cards")}
-                    className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor:
-                        galleryMode === "cards"
-                          ? "var(--bg-surface)"
-                          : "transparent",
-                      color:
-                        galleryMode === "cards"
-                          ? "var(--accent-burgundy)"
-                          : "var(--ink-muted)",
-                    }}
-                  >
-                    <Grid2x2 className="w-3.5 h-3.5" />
-                    بطاقات
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setGalleryMode("table")}
-                    className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor:
-                        galleryMode === "table"
-                          ? "var(--bg-surface)"
-                          : "transparent",
-                      color:
-                        galleryMode === "table"
-                          ? "var(--accent-burgundy)"
-                          : "var(--ink-muted)",
-                    }}
-                  >
-                    <TableProperties className="w-3.5 h-3.5" />
-                    جدول
-                  </button>
-                </div>
-              </div>
-
-              <div className="relative mb-4">
-                <Search
-                  className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4"
-                  style={{ color: "var(--ink-muted)" }}
-                />
-                <input
-                  type="text"
-                  value={refSearch}
-                  onChange={(e) => setRefSearch(e.target.value)}
-                  placeholder="ابحث باسم الكتاب أو المؤلف أو رقم الوثيقة..."
-                  className="w-full min-h-[44px] rounded-xl border py-2.5 pr-10 pl-10 text-sm outline-none transition-colors focus:border-[var(--accent-gold)]"
+                  className="rounded-2xl border-2 p-4 shadow-sm"
                   style={{
                     backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-warm)",
-                    color: "var(--ink-primary)",
+                    borderColor: "var(--accent-gold)",
+                    boxShadow: "var(--shadow-card)",
                   }}
-                />
-                {refSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setRefSearch("")}
-                    aria-label="مسح البحث"
-                    className="absolute left-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
-                    style={{ color: "var(--ink-muted)" }}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="flex h-8 w-8 items-center justify-center rounded-lg"
+                        style={{
+                          backgroundColor: "var(--accent-burgundy)",
+                          color: "#FFFDF8",
+                        }}
+                      >
+                        <FileImage className="w-4 h-4" />
+                      </span>
+                      <span
+                        className="text-sm font-bold"
+                        style={{ color: "var(--ink-primary)" }}
+                      >
+                        ثبت الوثائق المصوّرة
+                      </span>
+                    </div>
+                    <span
+                      className="rounded-full px-2.5 py-0.5 text-xs font-extrabold tabular-nums"
+                      style={{
+                        backgroundColor: "var(--accent-burgundy)",
+                        color: "#FFFDF8",
+                      }}
+                    >
+                      {figure.references.length}
+                    </span>
+                  </div>
 
-              {galleryMode === "cards" ? (
-                /* 2-column compact visual grid on mobile! Uses lightweight ~12KB 360px WebP thumbs */
-                <>
-                  <div ref={gallerySentinelRef} aria-hidden="true" />
-                  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
-                    {displayedCardRefs.map((ref) => {
-                      const thumbSrc = ref.exists
-                        ? buildMediaUrl(
-                            figure.slug,
-                            ref.filename,
-                            "thumb",
-                            ref.mtime
-                          )
-                        : null;
-                      return (
-                        <button
-                          key={ref.refNumber}
-                          type="button"
-                          onClick={() => setActiveRef(ref.refNumber)}
-                          onPointerEnter={prefetchModal}
-                          className="perf-card group text-right overflow-hidden rounded-2xl border transition-all active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-md cursor-pointer flex flex-col"
-                          style={{
-                            backgroundColor: "var(--bg-surface)",
-                            borderColor: "var(--border-warm)",
-                            boxShadow: "var(--shadow-card)",
-                          }}
-                        >
-                          <div
-                            className="relative aspect-[16/10] w-full overflow-hidden border-b flex items-center justify-center"
+                  {/* Mini 3-scan visual strip */}
+                  {sidebarPreviewRefs.length > 0 && (
+                    <div className="grid grid-cols-3 gap-1.5 mb-3">
+                      {sidebarPreviewRefs.map((ref) => {
+                        const thumb = ref.exists
+                          ? buildMediaUrl(
+                              figure.slug,
+                              ref.filename,
+                              "thumb",
+                              ref.mtime
+                            )
+                          : null;
+                        return (
+                          <button
+                            key={ref.refNumber}
+                            type="button"
+                            onClick={() => setActiveRef(ref.refNumber)}
+                            onPointerEnter={prefetchModal}
+                            title={`وثيقة ${ref.refNumber} — ${ref.bookTitle}`}
+                            className="relative aspect-[4/3] overflow-hidden rounded-lg border cursor-pointer group"
                             style={{
                               borderColor: "var(--border-warm)",
                               backgroundColor: "var(--bg-subtle)",
                             }}
                           >
-                            {thumbSrc ? (
+                            {thumb ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
-                                src={thumbSrc}
-                                alt={`وثيقة ${ref.refNumber}`}
-                                width={360}
-                                height={225}
+                                src={thumb}
+                                alt=""
+                                width={96}
+                                height={72}
                                 loading="lazy"
                                 decoding="async"
-                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                className="h-full w-full object-cover transition-transform group-hover:scale-110"
                               />
                             ) : (
-                              <div className="flex flex-col items-center gap-1 text-[11px] opacity-50">
-                                <FileImage className="w-5 h-5" />
-                                <span>{ref.filename}</span>
-                              </div>
+                              <FileImage className="w-4 h-4 m-auto opacity-40" />
                             )}
                             <span
-                              className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 rounded-md px-2 py-0.5 text-[11px] font-bold shadow-xs tabular-nums"
+                              className="absolute top-0.5 right-0.5 rounded px-1 text-[9px] font-bold tabular-nums"
                               style={{
                                 backgroundColor: "var(--accent-burgundy)",
                                 color: "#FFFDF8",
@@ -907,117 +1415,207 @@ export function FigureReaderClient({
                             >
                               {ref.refNumber}
                             </span>
-                          </div>
-                          <div className="p-2.5 sm:p-3 flex-1 flex flex-col">
-                            <h3
-                              className="font-editorial text-sm sm:text-base font-bold leading-snug line-clamp-1 group-hover:text-[var(--accent-burgundy)]"
-                              style={{ color: "var(--ink-primary)" }}
-                            >
-                              {ref.bookTitle}
-                            </h3>
-                            <p
-                              className="mt-1 text-[11px] sm:text-xs leading-relaxed line-clamp-2"
-                              style={{ color: "var(--ink-secondary)" }}
-                            >
-                              {ref.topic}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={switchToEvidenceArchive}
+                      className="w-full flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-3 text-xs font-bold transition-all hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                      style={{
+                        backgroundColor: "var(--accent-burgundy)",
+                        color: "#FFFDF8",
+                      }}
+                    >
+                      <Grid2x2 className="w-3.5 h-3.5" />
+                      <span>استعراض كل الوثائق ({figure.references.length})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openFirstEvidence}
+                      onPointerEnter={prefetchModal}
+                      className="w-full flex items-center justify-center gap-1.5 rounded-xl border py-2 px-3 text-xs font-bold transition-all hover:opacity-85 cursor-pointer"
+                      style={{
+                        backgroundColor: "var(--accent-gold-soft)",
+                        borderColor: "var(--border-strong)",
+                        color: "var(--accent-burgundy)",
+                      }}
+                    >
+                      <Maximize2 className="w-3.5 h-3.5" />
+                      <span>فتح العارض المكبّر</span>
+                    </button>
                   </div>
-                  {!showAllGallery &&
-                    !refSearch.trim() &&
-                    filteredRefs.length > displayedCardRefs.length && (
-                      <div className="mt-5 text-center">
-                        <button
-                          type="button"
-                          onClick={() => setShowAllGallery(true)}
-                          className="inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-xs sm:text-sm font-bold transition-colors hover:opacity-90 cursor-pointer"
-                          style={{
-                            backgroundColor: "var(--bg-surface)",
-                            borderColor: "var(--border-strong)",
-                            color: "var(--accent-burgundy)",
-                          }}
-                        >
-                          <FileImage className="w-4 h-4" />
-                          <span>
-                            عرض جميع الوثائق ({filteredRefs.length})
-                          </span>
-                        </button>
-                      </div>
-                    )}
-                </>
-              ) : (
-                <div
-                  className="overflow-x-auto rounded-xl border"
-                  style={{
-                    borderColor: "var(--border-warm)",
-                    backgroundColor: "var(--bg-surface)",
-                  }}
-                >
-                  <table className="w-full min-w-[480px] border-collapse text-right text-xs sm:text-sm">
-                    <thead style={{ backgroundColor: "var(--bg-subtle)" }}>
-                      <tr>
-                        <th className="px-3 py-2.5 font-bold">#</th>
-                        <th className="px-3 py-2.5 font-bold">المصدر والمؤلف</th>
-                        <th className="px-3 py-2.5 font-bold">موضوع الوثيقة</th>
-                        <th className="px-3 py-2.5 font-bold text-center">
-                          عرض
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredRefs.map((ref) => (
-                        <tr
-                          key={ref.refNumber}
-                          onClick={() => setActiveRef(ref.refNumber)}
-                          className="border-t transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
-                          style={{ borderColor: "var(--border-warm)" }}
-                        >
-                          <td
-                            className="px-3 py-2.5 font-bold tabular-nums"
-                            style={{ color: "var(--accent-burgundy)" }}
-                          >
-                            [{ref.refNumber}]
-                          </td>
-                          <td className="px-3 py-2.5 font-medium">
-                            {ref.source}
-                          </td>
-                          <td
-                            className="px-3 py-2.5"
-                            style={{ color: "var(--ink-secondary)" }}
-                          >
-                            {ref.topic}
-                          </td>
-                          <td className="px-3 py-2.5 text-center">
-                            <span
-                              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold"
-                              style={{
-                                backgroundColor: ref.exists
-                                  ? "var(--accent-gold-soft)"
-                                  : "var(--bg-subtle)",
-                                color: ref.exists
-                                  ? "var(--accent-burgundy)"
-                                  : "var(--ink-muted)",
-                              }}
-                            >
-                              <FileImage className="w-3 h-3" />
-                              {ref.exists ? "عرض" : "مفقود"}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
                 </div>
               )}
-            </section>
-          )}
-        </article>
-      </div>
 
-      {/* Mobile Floating Thumb Dock (safe-area aware, 44px touch targets, live section counter) */}
+              {/* Compact Font Size Control */}
+              <div
+                className="rounded-xl border p-3"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-warm)",
+                }}
+              >
+                <div className="flex items-center justify-between text-xs font-semibold mb-2">
+                  <span style={{ color: "var(--ink-secondary)" }}>حجم الخط</span>
+                  <span
+                    className="tabular-nums"
+                    style={{ color: "var(--accent-gold)" }}
+                  >
+                    {Math.round(fontScale * 100)}%
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setFontScale(fontScale - 0.08)}
+                    className="flex-1 rounded-lg border py-1.5 text-xs font-bold hover:opacity-80 cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--bg-subtle)",
+                      borderColor: "var(--border-warm)",
+                    }}
+                  >
+                    أ-
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFontScale(1)}
+                    className="rounded-lg border px-2.5 py-1.5 text-xs hover:opacity-80 cursor-pointer"
+                    style={{ borderColor: "var(--border-warm)" }}
+                  >
+                    100%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFontScale(fontScale + 0.08)}
+                    className="flex-1 rounded-lg border py-1.5 text-xs font-bold hover:opacity-80 cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--bg-subtle)",
+                      borderColor: "var(--border-warm)",
+                    }}
+                  >
+                    أ+
+                  </button>
+                </div>
+              </div>
+
+              {/* Scrollable TOC (never clips off-screen on laptops) */}
+              {figure.toc.length > 0 && (
+                <nav
+                  className="rounded-xl border p-3.5"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-warm)",
+                  }}
+                >
+                  <h2
+                    className="mb-2.5 flex items-center gap-2 text-xs font-bold"
+                    style={{ color: "var(--accent-gold)" }}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span>محاور الدراسة</span>
+                  </h2>
+                  <ul className="space-y-1 text-xs leading-relaxed max-h-[calc(100vh-29rem)] overflow-y-auto pl-1">
+                    {figure.toc.map((item) => {
+                      const active = activeSectionId === item.id;
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => jumpToSection(item.id)}
+                            className="w-full text-right rounded-lg px-2.5 py-2 transition-colors cursor-pointer"
+                            style={{
+                              backgroundColor: active
+                                ? "var(--accent-gold-soft)"
+                                : "transparent",
+                              color: active
+                                ? "var(--accent-burgundy)"
+                                : "var(--ink-secondary)",
+                              fontWeight: active ? 700 : 400,
+                            }}
+                          >
+                            {item.text}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </nav>
+              )}
+            </div>
+          </aside>
+
+          {/* Main Article Column */}
+          <article className="min-w-0 max-w-3xl">
+            <ReportMarkdownRenderer
+              html={figure.bodyHtml}
+              onOpenReference={handleOpenReference}
+              onHintInteract={prefetchModal}
+            />
+
+            {/* Channel & Shorts Follow Card */}
+            {channelSocials.length > 0 && (
+              <div
+                className="mt-8 rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-warm)",
+                  boxShadow: "var(--shadow-card)",
+                }}
+              >
+                <div>
+                  <p
+                    className="font-editorial text-lg font-bold"
+                    style={{ color: "var(--ink-primary)" }}
+                  >
+                    تابع الحلقات الكاملة والمقاطع القصيرة
+                  </p>
+                  <p
+                    className="text-xs mt-0.5"
+                    style={{ color: "var(--ink-muted)" }}
+                  >
+                    اشترك في القناة وتابع المقاطع التوثيقية السريعة فور صدورها.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {channelSocials.map((s) => (
+                    <a
+                      key={s.platform}
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold active:scale-95 transition-all hover:opacity-90"
+                      style={{
+                        backgroundColor: s.accentBg,
+                        borderColor: s.accentBorder,
+                        color: s.accentColor,
+                      }}
+                    >
+                      <SocialPlatformIcon
+                        platform={s.platform}
+                        className="w-4 h-4"
+                      />
+                      <span>
+                        {s.platform === "youtube" ? "قناة يوتيوب" : s.label}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Inline Evidence Gallery below article */}
+            {figure.references.length > 0 &&
+              renderEvidenceGallerySection(false)}
+          </article>
+        </div>
+      )}
+
+      {/* Mobile Floating Thumb Dock (Evidence-First Primary CTA in Center!) */}
       <div
         className={`fixed inset-x-0 z-30 flex justify-center px-3 pointer-events-none lg:hidden transition-all duration-250 will-change-transform ${
           dockVisible && activeRef === null
@@ -1030,7 +1628,7 @@ export function FigureReaderClient({
           className="pointer-events-auto flex items-center gap-1 rounded-2xl border px-2 py-1.5 shadow-xl backdrop-blur-md"
           style={{
             backgroundColor:
-              "color-mix(in srgb, var(--bg-surface) 94%, transparent)",
+              "color-mix(in srgb, var(--bg-surface) 95%, transparent)",
             borderColor: "var(--border-strong)",
           }}
         >
@@ -1040,7 +1638,10 @@ export function FigureReaderClient({
             className="flex h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold active:scale-95 transition-transform cursor-pointer"
             style={{ color: "var(--ink-primary)" }}
           >
-            <List className="w-4 h-4" style={{ color: "var(--accent-burgundy)" }} />
+            <List
+              className="w-4 h-4"
+              style={{ color: "var(--accent-burgundy)" }}
+            />
             <span>
               الفهرس
               {figure.toc.length > 0 && (
@@ -1054,22 +1655,40 @@ export function FigureReaderClient({
             </span>
           </button>
 
-          <span className="h-5 w-px" style={{ backgroundColor: "var(--border-warm)" }} />
+          <span
+            className="h-5 w-px"
+            style={{ backgroundColor: "var(--border-warm)" }}
+          />
 
           <button
             type="button"
-            onClick={openFirstEvidence}
-            className="flex h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold active:scale-95 transition-transform cursor-pointer"
+            onClick={
+              viewMode === "evidence" ? switchToReport : switchToEvidenceArchive
+            }
+            onPointerEnter={prefetchModal}
+            className="flex h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold active:scale-95 transition-transform cursor-pointer shadow-xs"
             style={{
-              backgroundColor: "var(--accent-gold-soft)",
-              color: "var(--accent-burgundy)",
+              backgroundColor: "var(--accent-burgundy)",
+              color: "#FFFDF8",
             }}
           >
-            <FileImage className="w-4 h-4" />
-            <span>الوثائق ({figure.references.length})</span>
+            {viewMode === "evidence" ? (
+              <>
+                <BookOpen className="w-4 h-4" />
+                <span>الدراسة</span>
+              </>
+            ) : (
+              <>
+                <FileImage className="w-4 h-4" />
+                <span>الوثائق ({figure.references.length})</span>
+              </>
+            )}
           </button>
 
-          <span className="h-5 w-px" style={{ backgroundColor: "var(--border-warm)" }} />
+          <span
+            className="h-5 w-px"
+            style={{ backgroundColor: "var(--border-warm)" }}
+          />
 
           <button
             type="button"
@@ -1134,6 +1753,27 @@ export function FigureReaderClient({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {figure.references.length > 0 && (
+              <button
+                type="button"
+                onClick={() => jumpToSection("evidence-gallery")}
+                className="mb-3 w-full flex items-center justify-between rounded-xl px-4 py-3 text-sm font-bold shadow-xs cursor-pointer"
+                style={{
+                  backgroundColor: "var(--accent-burgundy)",
+                  color: "#FFFDF8",
+                }}
+              >
+                <span className="flex items-center gap-2">
+                  <FileImage className="w-4 h-4" />
+                  ثبت الوثائق المصوّرة
+                </span>
+                <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs tabular-nums">
+                  {figure.references.length} وثيقة
+                </span>
+              </button>
+            )}
+
             <ul className="space-y-1 text-sm pb-2">
               {figure.toc.map((item, idx) => {
                 const active = activeSectionId === item.id;
@@ -1169,28 +1809,6 @@ export function FigureReaderClient({
                   </li>
                 );
               })}
-              <li
-                className="pt-2 mt-1 border-t"
-                style={{ borderColor: "var(--border-warm)" }}
-              >
-                <button
-                  type="button"
-                  onClick={() => jumpToSection("evidence-gallery")}
-                  className="w-full flex items-center justify-between rounded-xl px-3 py-3 font-bold cursor-pointer"
-                  style={{ color: "var(--accent-burgundy)" }}
-                >
-                  <span className="flex items-center gap-2">
-                    <FileImage className="w-4 h-4" />
-                    ثبت الوثائق المصوّرة
-                  </span>
-                  <span
-                    className="rounded-full px-2.5 py-0.5 text-xs"
-                    style={{ backgroundColor: "var(--accent-gold-soft)" }}
-                  >
-                    {figure.references.length}
-                  </span>
-                </button>
-              </li>
             </ul>
           </div>
         </div>
