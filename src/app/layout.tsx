@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { NavigationProgress } from "@/components/NavigationProgress";
@@ -70,6 +71,15 @@ export const viewport: Viewport = {
 const GOOGLE_FONTS_URL =
   "https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap";
 
+const UMAMI_SCRIPT_URL =
+  process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL ||
+  "https://stats.torathali.com/script.js";
+const UMAMI_WEBSITE_ID =
+  process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID ||
+  "9747004e-2bea-4ce4-a5f8-501e057d9cc9";
+const UMAMI_DOMAINS =
+  process.env.NEXT_PUBLIC_UMAMI_DOMAINS || "matndocs.com,www.matndocs.com";
+
 // Synchronous pre-paint script: restores theme & font scale (0 flash / 0 CLS)
 // and loads Google Fonts asynchronously without render-blocking mobile First Paint.
 const HEAD_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;var t=localStorage.getItem('archive_theme');if(t==='parchment'||t==='light'||t==='dark'){d.setAttribute('data-theme',t);}var s=Number(localStorage.getItem('archive_font_scale'));if(s>=0.85&&s<=1.35){d.style.setProperty('--reader-font-scale',String(s));}}catch(e){}var l=document.createElement('link');l.rel='stylesheet';l.href='${GOOGLE_FONTS_URL}';document.head.appendChild(l);})();`;
@@ -102,6 +112,14 @@ export default function RootLayout({
           </Suspense>
           {children}
         </ThemeProvider>
+        {process.env.NODE_ENV === "production" && UMAMI_WEBSITE_ID && (
+          <Script
+            src={UMAMI_SCRIPT_URL}
+            data-website-id={UMAMI_WEBSITE_ID}
+            data-domains={UMAMI_DOMAINS}
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   );
