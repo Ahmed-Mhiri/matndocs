@@ -570,11 +570,32 @@ export function getFigureByShortCode(code: string): FigureSummary | null {
   const db = getDb();
   const normalized = code.trim().toLowerCase();
   if (!normalized) return null;
-  const row = db
+
+  // 1) Exact match on explicit short_code or full slug
+  let row = db
     .prepare(
       "SELECT * FROM figures WHERE (LOWER(short_code) = ? OR LOWER(slug) = ?) AND status = 'published' LIMIT 1"
     )
     .get(normalized, normalized) as unknown as FigureRecord | undefined;
+
+  // 2) Smart fallback: match slug prefix (e.g. "anas" -> "anas-ibn-malik-ansari",
+  //    "mughira" -> "al-mughira-ibn-shuba-al-thaqafi") even if short_code wasn't manually filled
+  if (!row && /^[a-z0-9_-]{2,}$/.test(normalized)) {
+    row = db
+      .prepare(
+        `SELECT * FROM figures
+         WHERE status = 'published'
+           AND (LOWER(slug) LIKE ? OR LOWER(slug) LIKE ? OR LOWER(slug) LIKE ?)
+         ORDER BY featured DESC, id ASC
+         LIMIT 1`
+      )
+      .get(
+        `${normalized}-%`,
+        `al-${normalized}-%`,
+        `%-${normalized}-%`
+      ) as unknown as FigureRecord | undefined;
+  }
+
   if (!row) return null;
   return recordToSummary(row);
 }

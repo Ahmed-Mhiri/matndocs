@@ -7,19 +7,9 @@ import { SiteFooter } from "@/components/SiteFooter";
 import {
   getPublicFigureBySlug,
   getSiteSettings,
-  listPublishedSlugs,
 } from "@/lib/db";
 
-export const revalidate = 300;
-export const dynamicParams = true;
-
-export function generateStaticParams() {
-  try {
-    return listPublishedSlugs().map((slug) => ({ slug }));
-  } catch {
-    return [];
-  }
-}
+export const dynamic = "force-dynamic";
 
 // Deduplicate SQLite + compiled HTML lookup between generateMetadata() and FigurePage()
 const getCachedPublishedFigure = cache((slug: string) =>

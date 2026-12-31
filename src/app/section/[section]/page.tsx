@@ -4,13 +4,9 @@ import { Navbar } from "@/components/Navbar";
 import { HomeLibraryClient } from "@/components/HomeLibraryClient";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getSiteSettings, listFigures } from "@/lib/db";
-import { SECTION_MAP, SECTIONS, type SectionKey } from "@/lib/sections";
+import { SECTION_MAP, type SectionKey } from "@/lib/sections";
 
-export const revalidate = 300;
-
-export function generateStaticParams() {
-  return SECTIONS.map((s) => ({ section: s.key }));
-}
+export const dynamic = "force-dynamic";
 
 function isValidSection(s: string): s is SectionKey {
   return s in SECTION_MAP;

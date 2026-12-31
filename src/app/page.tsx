@@ -3,7 +3,7 @@ import { HomeLibraryClient } from "@/components/HomeLibraryClient";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getSiteSettings, listFigures } from "@/lib/db";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   const settings = getSiteSettings();
