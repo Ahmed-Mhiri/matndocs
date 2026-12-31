@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+.next/
+out/
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Local database & uploaded media
+data/
+
+# OS & Logs
+.DS_Store
+*.log

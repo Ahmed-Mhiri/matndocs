@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="goldWater" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2D68B"/>
+      <stop offset="55%" stop-color="#D5A956"/>
+      <stop offset="100%" stop-color="#A87A2B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle dark translucent seal backing so watermark reads cleanly over light or dark scenes -->
+  <rect x="24" y="24" width="80" height="80" rx="8" fill="#0D0B09" fill-opacity="0.62" stroke="url(#goldWater)" stroke-width="3.2"/>
+  <rect x="24" y="24" width="80" height="80" rx="8" transform="rotate(45 64 64)" fill="#0D0B09" fill-opacity="0.62" stroke="url(#goldWater)" stroke-width="3.2"/>
+
+  <circle cx="64" cy="64" r="35" fill="#120F0D" fill-opacity="0.72" stroke="url(#goldWater)" stroke-width="2"/>
+
+  <!-- Reed Pen Nib -->
+  <path d="M64 36 L71.5 52.5 L64 63 L56.5 52.5 Z" fill="url(#goldWater)"/>
+  <line x1="64" y1="38.5" x2="64" y2="54.5" stroke="#120F0D" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="64" cy="54.5" r="1.8" fill="#120F0D"/>
+
+  <!-- Open Manuscript Book -->
+  <path d="M40 65 C48 61.5 56.5 62.5 64 67 C71.5 62.5 80 61.5 88 65 L88 83 C80 79.5 71.5 80.5 64 85 C56.5 80.5 48 79.5 40 83 Z" fill="#FAF6EE" fill-opacity="0.92" stroke="url(#goldWater)" stroke-width="2" stroke-linejoin="round"/>
+  <line x1="64" y1="67" x2="64" y2="85" stroke="#8F631B" stroke-width="1.8"/>
+  <path d="M46 71 C51 69.5 56 70 60 72" stroke="#7B242A" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M82 71 C77 69.5 72 70 68 72" stroke="#7B242A" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

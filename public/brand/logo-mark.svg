@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="goldGrad" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E8C77B"/>
+      <stop offset="50%" stop-color="#C99A3E"/>
+      <stop offset="100%" stop-color="#8F631B"/>
+    </linearGradient>
+    <linearGradient id="burgundyGrad" x1="20" y1="16" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8F2A31"/>
+      <stop offset="100%" stop-color="#5B161B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Rub el Hizb (8-pointed Islamic geometric seal) -->
+  <rect x="24" y="24" width="80" height="80" rx="8" fill="url(#burgundyGrad)" stroke="url(#goldGrad)" stroke-width="3.5"/>
+  <rect x="24" y="24" width="80" height="80" rx="8" transform="rotate(45 64 64)" fill="url(#burgundyGrad)" stroke="url(#goldGrad)" stroke-width="3.5"/>
+
+  <!-- Inner dark archival medallion -->
+  <circle cx="64" cy="64" r="36" fill="#171310" stroke="url(#goldGrad)" stroke-width="2.2"/>
+  <circle cx="64" cy="64" r="31" stroke="url(#goldGrad)" stroke-width="0.9" stroke-opacity="0.55" stroke-dasharray="3 2.5"/>
+
+  <!-- Classical Arabic Reed Pen (Qalam) nib rising from center -->
+  <path d="M64 36 L71.5 52.5 L64 63 L56.5 52.5 Z" fill="url(#goldGrad)"/>
+  <line x1="64" y1="38.5" x2="64" y2="54.5" stroke="#171310" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="64" cy="54.5" r="1.8" fill="#171310"/>
+
+  <!-- Open Manuscript Book -->
+  <path d="M40 65 C48 61.5 56.5 62.5 64 67 C71.5 62.5 80 61.5 88 65 L88 83 C80 79.5 71.5 80.5 64 85 C56.5 80.5 48 79.5 40 83 Z" fill="#FAF6EE" fill-opacity="0.95" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linejoin="round"/>
+  <line x1="64" y1="67" x2="64" y2="85" stroke="#8F631B" stroke-width="1.8"/>
+
+  <!-- Subtle manuscript ink lines -->
+  <path d="M46 70.5 C51 69 56 69.5 60 71.5" stroke="#7B242A" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.75"/>
+  <path d="M46 75.5 C51 74 56 74.5 60 76.5" stroke="#7B242A" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.55"/>
+  <path d="M82 70.5 C77 69 72 69.5 68 71.5" stroke="#7B242A" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.75"/>
+  <path d="M82 75.5 C77 74 72 74.5 68 76.5" stroke="#7B242A" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.55"/>
+
+  <!-- Top verification star accent -->
+  <circle cx="64" cy="21" r="2.2" fill="#E8C77B"/>
+  <circle cx="64" cy="107" r="2.2" fill="#E8C77B"/>
+  <circle cx="21" cy="64" r="2.2" fill="#E8C77B"/>
+  <circle cx="107" cy="64" r="2.2" fill="#E8C77B"/>
+</svg>
