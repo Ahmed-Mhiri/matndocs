@@ -122,6 +122,7 @@ export function FigureReaderClient({
   const [galleryMode, setGalleryMode] = useState<"cards" | "table">("cards");
   const [refSearch, setRefSearch] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copyToast, setCopyToast] = useState<string | null>(null);
   const [playingVideo, setPlayingVideo] = useState(false);
   const [showAllGallery, setShowAllGallery] = useState(
     figure.references.length <= INITIAL_GALLERY_BATCH
@@ -133,6 +134,26 @@ export function FigureReaderClient({
   const modalPrefetchedRef = useRef(false);
   const dockVisibleRef = useRef(true);
   const showTopBtnRef = useRef(false);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showCopyToast = useCallback((label: string) => {
+    setCopyToast(label);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setCopyToast(null);
+      toastTimerRef.current = null;
+    }, 2000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const prefetchModal = useCallback(() => {
     if (modalPrefetchedRef.current) return;
@@ -190,16 +211,36 @@ export function FigureReaderClient({
     }
   };
 
-  // Support optional ?view=docs or #evidence-gallery deep link
+  // Support optional ?view=docs, #evidence-gallery, or #axis-N deep links on initial load
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    const rawHash = window.location.hash.replace(/^#/, "").trim();
     if (
       params.get("view") === "docs" ||
-      window.location.hash === "#evidence-gallery"
+      rawHash === "evidence-gallery"
     ) {
       setViewMode("evidence");
       setShowAllGallery(true);
+      return;
+    }
+    if (rawHash) {
+      const decoded = (() => {
+        try {
+          return decodeURIComponent(rawHash);
+        } catch {
+          return rawHash;
+        }
+      })();
+      window.setTimeout(() => {
+        const el = document.getElementById(decoded) || document.getElementById(rawHash);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          el.classList.remove("rp-jump-flash");
+          void el.offsetWidth;
+          el.classList.add("rp-jump-flash");
+        }
+      }, 120);
     }
   }, []);
 
@@ -378,29 +419,48 @@ export function FigureReaderClient({
     return filteredRefs.slice(0, INITIAL_GALLERY_BATCH);
   }, [filteredRefs, showAllGallery, refSearch, viewMode]);
 
-  const jumpToSection = (id: string) => {
-    setDrawer("none");
-    if (id === "evidence-gallery") {
-      switchToEvidenceArchive();
-      return;
-    }
-    if (viewMode !== "report") {
-      setViewMode("report");
-      window.setTimeout(() => {
-        document
-          .getElementById(id)
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 60);
-      return;
-    }
+  const scrollToHeadingById = useCallback((id: string) => {
     const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+    if (!el) return;
+    setActiveSectionId(id);
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    try {
+      window.history.replaceState(null, "", `#${id}`);
+    } catch {
+      // ignore history errors
+    }
+    el.classList.remove("rp-jump-flash");
+    void el.offsetWidth;
+    el.classList.add("rp-jump-flash");
+    window.setTimeout(() => {
+      el.classList.remove("rp-jump-flash");
+    }, 1500);
+  }, []);
+
+  const jumpToSection = useCallback(
+    (id: string) => {
+      setDrawer("none");
+      if (id === "evidence-gallery") {
+        switchToEvidenceArchive();
+        return;
+      }
+      if (viewMode !== "report") {
+        setViewMode("report");
+        window.setTimeout(() => {
+          scrollToHeadingById(id);
+        }, 80);
+        return;
+      }
+      scrollToHeadingById(id);
+    },
+    [viewMode, switchToEvidenceArchive, scrollToHeadingById]
+  );
 
   const activeSectionIdx = useMemo(
     () => Math.max(0, figure.toc.findIndex((t) => t.id === activeSectionId)),
     [figure.toc, activeSectionId]
   );
+  const activeSectionItem = figure.toc[activeSectionIdx];
 
   const openFirstEvidence = () => {
     const first =
@@ -1320,6 +1380,43 @@ export function FigureReaderClient({
               </button>
             </div>
           </div>
+          {/* Compact Mobile Active Axis Bar — shows current محور while scrolling and opens TOC on 1 tap */}
+          {viewMode === "report" && showTopBtn && activeSectionItem && (
+            <button
+              type="button"
+              onClick={() => setDrawer("toc")}
+              className="lg:hidden w-full border-t px-3.5 py-1.5 flex items-center justify-between gap-2 text-right transition-colors active:opacity-80 cursor-pointer"
+              style={{
+                borderColor: "var(--border-warm)",
+                backgroundColor:
+                  "color-mix(in srgb, var(--bg-surface) 92%, transparent)",
+              }}
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <span
+                  className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums"
+                  style={{
+                    backgroundColor: "var(--accent-burgundy-soft)",
+                    color: "var(--accent-burgundy)",
+                  }}
+                >
+                  {activeSectionIdx + 1}/{figure.toc.length}
+                </span>
+                <span
+                  className="text-xs font-bold truncate"
+                  style={{ color: "var(--ink-primary)" }}
+                >
+                  {activeSectionItem.text}
+                </span>
+              </span>
+              <span
+                className="shrink-0 text-[11px] font-semibold"
+                style={{ color: "var(--accent-gold)" }}
+              >
+                المحاور ▾
+              </span>
+            </button>
+          )}
         </div>
       )}
 
@@ -1584,7 +1681,10 @@ export function FigureReaderClient({
           <article className="min-w-0 max-w-3xl">
             <ReportMarkdownRenderer
               html={figure.bodyHtml}
+              sourceTitle={figure.displayName}
               onOpenReference={handleOpenReference}
+              onJumpToSection={jumpToSection}
+              onCopied={showCopyToast}
               onHintInteract={prefetchModal}
             />
 
@@ -1959,6 +2059,64 @@ export function FigureReaderClient({
               </div>
             </div>
           </div>
+          {/* Compact Mobile Active Axis Bar — shows current محور while scrolling and opens TOC on 1 tap */}
+          {viewMode === "report" && showTopBtn && activeSectionItem && (
+            <button
+              type="button"
+              onClick={() => setDrawer("toc")}
+              className="lg:hidden w-full border-t px-3.5 py-1.5 flex items-center justify-between gap-2 text-right transition-colors active:opacity-80 cursor-pointer"
+              style={{
+                borderColor: "var(--border-warm)",
+                backgroundColor:
+                  "color-mix(in srgb, var(--bg-surface) 92%, transparent)",
+              }}
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <span
+                  className="shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums"
+                  style={{
+                    backgroundColor: "var(--accent-burgundy-soft)",
+                    color: "var(--accent-burgundy)",
+                  }}
+                >
+                  {activeSectionIdx + 1}/{figure.toc.length}
+                </span>
+                <span
+                  className="text-xs font-bold truncate"
+                  style={{ color: "var(--ink-primary)" }}
+                >
+                  {activeSectionItem.text}
+                </span>
+              </span>
+              <span
+                className="shrink-0 text-[11px] font-semibold"
+                style={{ color: "var(--accent-gold)" }}
+              >
+                المحاور ▾
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Subtle Copy Confirmation Toast (Mobile & Desktop) */}
+      {copyToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed left-1/2 -translate-x-1/2 z-50 pointer-events-none flex items-center gap-2 rounded-full border px-4 py-2 text-xs sm:text-sm font-bold shadow-xl backdrop-blur-md rp-toast-in"
+          style={{
+            bottom: "max(5.25rem, calc(env(safe-area-inset-bottom) + 4.5rem))",
+            backgroundColor:
+              "color-mix(in srgb, var(--bg-surface) 96%, transparent)",
+            borderColor: "var(--accent-gold)",
+            color: "var(--ink-primary)",
+          }}
+        >
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <Check className="w-3 h-3" />
+          </span>
+          <span>{copyToast}</span>
         </div>
       )}
 

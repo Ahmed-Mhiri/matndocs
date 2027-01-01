@@ -102,20 +102,21 @@
     );
 }
 
-/* Editorial prose typography scaling (mobile-first) */
+/* Editorial prose typography scaling (mobile-first, tuned for long Arabic serif reading) */
 .report-prose {
   font-family: var(--font-amiri), "Traditional Arabic", Georgia, serif;
-  font-size: calc(1.13rem * var(--reader-font-scale, 1));
-  line-height: 1.98;
+  font-size: calc(1.12rem * var(--reader-font-scale, 1));
+  line-height: 2.04;
   color: var(--ink-primary);
   overflow-wrap: break-word;
   word-break: break-word;
+  text-wrap: pretty;
 }
 
 @media (min-width: 640px) {
   .report-prose {
     font-size: calc(1.24rem * var(--reader-font-scale, 1));
-    line-height: 2.1;
+    line-height: 2.12;
   }
 }
 
@@ -126,7 +127,7 @@
 }
 
 .report-prose p {
-  margin-bottom: 1.2rem;
+  margin-bottom: 1.28rem;
 }
 
 .report-prose strong {
@@ -150,17 +151,36 @@
     var(--border-strong),
     transparent
   );
-  margin: 2.5rem 0;
+  margin: 2rem 0;
+}
+
+@media (min-width: 640px) {
+  .report-prose hr {
+    margin: 2.5rem 0;
+  }
 }
 
 .report-prose ul,
 .report-prose ol {
-  margin: 1rem 0 1.4rem;
-  padding-inline-start: 1.5rem;
+  margin: 0.9rem 0 1.45rem;
+  padding-inline-start: 1.35rem;
+}
+
+@media (min-width: 640px) {
+  .report-prose ul,
+  .report-prose ol {
+    padding-inline-start: 1.6rem;
+  }
 }
 
 .report-prose ul {
   list-style-type: disc;
+}
+
+.report-prose ul li::marker,
+.report-prose ol li::marker {
+  color: var(--accent-gold);
+  font-weight: 700;
 }
 
 .report-prose ol {
@@ -168,11 +188,11 @@
 }
 
 .report-prose li {
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.82rem;
 }
 
 .report-prose li > p {
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.5rem;
 }
 
 /* Server-rendered editorial prose elements (replaces repeated inline styles & SVGs) */
@@ -185,25 +205,345 @@
 }
 
 .rp-h2 {
-  scroll-margin-top: 5rem;
-  margin-top: 2.25rem;
-  margin-bottom: 1rem;
+  scroll-margin-top: 8.5rem;
+  margin-top: 2.35rem;
+  margin-bottom: 1.05rem;
   display: flex;
   align-items: flex-start;
   gap: 0.625rem;
   border-bottom: 1px solid var(--border-warm);
-  padding-bottom: 0.75rem;
+  padding: 0.35rem 0.25rem 0.75rem;
+  border-radius: 0.5rem;
   font-family: var(--font-amiri), Georgia, serif;
-  font-size: 1.42rem;
+  font-size: 1.38rem;
   font-weight: 700;
-  line-height: 1.375;
+  line-height: 1.42;
   color: var(--ink-primary);
+  transition: background-color 300ms ease, box-shadow 300ms ease;
 }
 
 @media (min-width: 640px) {
   .rp-h2 {
+    scroll-margin-top: 8.25rem;
     font-size: 1.75rem;
+    line-height: 1.375;
   }
+}
+
+.rp-h2-label {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Subtle golden landing highlight when jumping from خارطة المحاور or TOC */
+@keyframes rpJumpFlash {
+  0% {
+    background-color: var(--accent-gold-soft);
+    box-shadow: 0 0 0 4px var(--accent-gold-soft);
+  }
+  70% {
+    background-color: var(--accent-gold-soft);
+    box-shadow: 0 0 0 4px var(--accent-gold-soft);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.rp-jump-flash {
+  animation: rpJumpFlash 1.45s ease-out both;
+}
+
+/* Interactive Smart خارطة المحاور Roadmap Card Grid */
+.rp-roadmap {
+  margin: 1.4rem 0 1.85rem;
+  border-radius: 1.1rem;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  padding: 0.95rem;
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-plex-arabic), system-ui, sans-serif;
+}
+
+@media (min-width: 640px) {
+  .rp-roadmap {
+    padding: 1.25rem;
+  }
+}
+
+.rp-roadmap-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-warm);
+}
+
+.rp-roadmap-compass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 0.7rem;
+  background-color: var(--accent-gold-soft);
+  border: 1px solid var(--border-strong);
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.rp-roadmap-heading {
+  font-family: var(--font-amiri), Georgia, serif;
+  font-size: 1.22rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink-primary);
+}
+
+@media (min-width: 640px) {
+  .rp-roadmap-heading {
+    font-size: 1.38rem;
+  }
+}
+
+.rp-roadmap-sub {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  margin-top: 0.1rem;
+}
+
+.rp-roadmap-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+
+@media (min-width: 640px) {
+  .rp-roadmap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+}
+
+.rp-roadmap-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3.35rem;
+  padding: 0.65rem 0.78rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border-warm);
+  background-color: var(--bg-page);
+  text-decoration: none;
+  color: var(--ink-primary);
+  transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  touch-action: manipulation;
+}
+
+.rp-roadmap-item:hover {
+  border-color: var(--accent-gold);
+  background-color: var(--bg-subtle);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(45, 33, 18, 0.08);
+}
+
+.rp-roadmap-item:active {
+  transform: scale(0.985);
+}
+
+.rp-roadmap-docs {
+  background-color: var(--accent-burgundy-soft);
+  border-color: color-mix(in srgb, var(--accent-burgundy) 40%, var(--border-warm));
+}
+
+.rp-roadmap-docs:hover {
+  border-color: var(--accent-burgundy);
+}
+
+.rp-roadmap-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.62rem;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background-color: var(--accent-burgundy-soft);
+  color: var(--accent-burgundy);
+  border: 1px solid color-mix(in srgb, var(--accent-burgundy) 22%, transparent);
+}
+
+.rp-roadmap-docs .rp-roadmap-num {
+  background-color: var(--accent-burgundy);
+  color: #fffdf8;
+}
+
+.rp-roadmap-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.rp-roadmap-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--accent-burgundy);
+}
+
+.rp-roadmap-desc {
+  font-size: 0.77rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+.rp-roadmap-arrow {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  opacity: 0.72;
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.rp-roadmap-item:hover .rp-roadmap-arrow {
+  transform: translateX(-3px);
+  opacity: 1;
+}
+
+/* Inline Paragraph, Bullet & Heading Copy Button (CSS mask icon -> green check, zero SVG bloat) */
+.rp-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  margin-inline-start: 0.42rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.45rem;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  opacity: 0.42;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  transition: opacity 150ms ease, color 150ms ease, background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.rp-copy-btn::before,
+.rp-copy-ico {
+  content: "";
+  display: inline-block;
+  width: 0.92rem;
+  height: 0.92rem;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+.rp-p-copyable:hover .rp-copy-btn,
+.rp-li-copyable:hover > .rp-copy-btn,
+.rp-li-copyable:hover > p > .rp-copy-btn,
+.rp-h2:hover .rp-copy-btn,
+.rp-copy-btn:focus-visible {
+  opacity: 0.95;
+  color: var(--accent-burgundy);
+  background-color: var(--accent-gold-soft);
+  border-color: var(--border-warm);
+}
+
+.rp-copy-btn:active {
+  transform: scale(0.92);
+}
+
+/* Keep copy symbols clearly accessible on touch screens (no hover required) */
+@media (hover: none) {
+  .rp-copy-btn {
+    opacity: 0.62;
+    width: 1.9rem;
+    height: 1.9rem;
+    background-color: color-mix(in srgb, var(--bg-subtle) 75%, transparent);
+    border-color: var(--border-warm);
+  }
+}
+
+/* Copied confirmation state (emerald check) */
+.rp-copy-btn.is-copied,
+.rp-copy-chip.is-copied {
+  opacity: 1 !important;
+  color: #15803d !important;
+  background-color: rgba(22, 163, 74, 0.14) !important;
+  border-color: rgba(22, 163, 74, 0.45) !important;
+}
+
+[data-theme="dark"] .rp-copy-btn.is-copied,
+[data-theme="dark"] .rp-copy-chip.is-copied {
+  color: #4ade80 !important;
+  background-color: rgba(74, 222, 128, 0.16) !important;
+  border-color: rgba(74, 222, 128, 0.45) !important;
+}
+
+.rp-copy-btn.is-copied::before,
+.rp-copy-chip.is-copied .rp-copy-ico {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+/* Corner / Footer Copy Pill for Quotes, Callouts & Executive Summary */
+.rp-block-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.6rem;
+}
+
+.rp-copy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.85rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-warm);
+  background-color: var(--bg-surface);
+  color: var(--ink-muted);
+  font-family: var(--font-plex-arabic), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.rp-copy-chip:hover {
+  color: var(--accent-burgundy);
+  border-color: var(--accent-gold);
+  background-color: var(--accent-gold-soft);
+}
+
+.rp-copy-chip:active {
+  transform: scale(0.95);
+}
+
+@keyframes toastPopIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.rp-toast-in {
+  animation: toastPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .rp-h2-sigil {
@@ -287,6 +627,23 @@
   opacity: 0.8;
 }
 
+.rp-axis-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.02rem 0.42rem;
+  border-radius: 0.38rem;
+  background-color: var(--accent-gold-soft);
+  color: var(--accent-burgundy);
+  text-decoration: none;
+  font-weight: 700;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.rp-axis-pill:hover {
+  background-color: var(--accent-burgundy-soft);
+  opacity: 1;
+}
+
 .rp-img {
   max-width: 100%;
   height: auto;
@@ -367,15 +724,22 @@
 }
 
 .rp-exec-head {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.6rem;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
   font-family: var(--font-plex-arabic), system-ui, sans-serif;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.025em;
   color: var(--accent-gold);
+}
+
+.rp-exec-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .rp-exec-diamond {
