@@ -876,7 +876,9 @@ export function FigureReaderClient({
 
           <div
             className={`grid gap-4 sm:gap-6 items-center ${
-              figure.coverImage ? "md:grid-cols-[1fr_210px]" : ""
+              figure.coverImage
+                ? "md:grid-cols-[1fr_320px] lg:grid-cols-[1fr_380px]"
+                : ""
             }`}
           >
             <div>
@@ -1010,12 +1012,13 @@ export function FigureReaderClient({
 
             {figure.coverImage && (
               <div
-                className="overflow-hidden rounded-2xl border shadow-md aspect-[16/10] md:aspect-[3/4]"
+                className="relative overflow-hidden rounded-2xl border shadow-md aspect-video w-full"
                 style={{
                   borderColor: "var(--border-strong)",
                   backgroundColor: "var(--bg-subtle)",
                 }}
               >
+                {/* Wide covers: keep the subject (left third) in frame instead of centre-cropping */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={figure.coverImage}
@@ -1023,6 +1026,7 @@ export function FigureReaderClient({
                   decoding="async"
                   fetchPriority="high"
                   className="h-full w-full object-cover"
+                  style={{ objectPosition: "center" }}
                 />
               </div>
             )}
