@@ -129,6 +129,7 @@ export function FigureReaderClient({
 
   const gallerySentinelRef = useRef<HTMLDivElement>(null);
   const contentAnchorRef = useRef<HTMLDivElement>(null);
+  const desktopTocListRef = useRef<HTMLUListElement>(null);
   const modalPrefetchedRef = useRef(false);
   const dockVisibleRef = useRef(true);
   const showTopBtnRef = useRef(false);
@@ -253,6 +254,26 @@ export function FigureReaderClient({
     for (const h of headings) observer.observe(h);
     return () => observer.disconnect();
   }, [figure.toc, viewMode]);
+
+  // Keep active TOC item visible inside the scrollable desktop sidebar without scrolling the page
+  useEffect(() => {
+    const list = desktopTocListRef.current;
+    if (!list || !activeSectionId) return;
+    const activeBtn = list.querySelector<HTMLElement>(
+      `[data-toc-id="${CSS.escape(activeSectionId)}"]`
+    );
+    if (!activeBtn) return;
+    const itemTop = activeBtn.offsetTop;
+    const itemBottom = itemTop + activeBtn.offsetHeight;
+    if (itemTop < list.scrollTop) {
+      list.scrollTo({ top: Math.max(0, itemTop - 8), behavior: "smooth" });
+    } else if (itemBottom > list.scrollTop + list.clientHeight) {
+      list.scrollTo({
+        top: itemBottom - list.clientHeight + 8,
+        behavior: "smooth",
+      });
+    }
+  }, [activeSectionId]);
 
   // Smart auto-hide mobile bottom thumb dock (hides on scroll down, shows on scroll up)
   useEffect(() => {
@@ -1325,23 +1346,29 @@ export function FigureReaderClient({
         </div>
       ) : (
         <div className="mx-auto max-w-6xl px-3.5 sm:px-4 pt-5 sm:pt-7 pb-28 lg:pb-12 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-10">
-          {/* Desktop Sticky Sidebar — Evidence Card FIRST so it's impossible to miss! */}
+          {/* Desktop Sticky Sidebar — Evidence Card FIRST, viewport-capped so TOC never overflows off-screen */}
           <aside className="hidden lg:block">
-            <div className="sticky top-[122px] space-y-4">
+            <div
+              className={`sticky flex flex-col gap-3 ${
+                figure.references.length > 0
+                  ? "top-[132px] max-h-[calc(100dvh-148px)]"
+                  : "top-[74px] max-h-[calc(100dvh-90px)]"
+              }`}
+            >
               {/* PROMINENT TOP CARD: ثبت الوثائق المصوّرة */}
               {figure.references.length > 0 && (
                 <div
-                  className="rounded-2xl border-2 p-4 shadow-sm"
+                  className="shrink-0 rounded-2xl border-2 p-3.5 shadow-sm"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--accent-gold)",
                     boxShadow: "var(--shadow-card)",
                   }}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
                       <span
-                        className="flex h-8 w-8 items-center justify-center rounded-lg"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg"
                         style={{
                           backgroundColor: "var(--accent-burgundy)",
                           color: "#FFFDF8",
@@ -1369,7 +1396,7 @@ export function FigureReaderClient({
 
                   {/* Mini 3-scan visual strip */}
                   {sidebarPreviewRefs.length > 0 && (
-                    <div className="grid grid-cols-3 gap-1.5 mb-3">
+                    <div className="grid grid-cols-3 gap-1.5 mb-2.5">
                       {sidebarPreviewRefs.map((ref) => {
                         const thumb = ref.exists
                           ? buildMediaUrl(
@@ -1425,7 +1452,7 @@ export function FigureReaderClient({
                     <button
                       type="button"
                       onClick={switchToEvidenceArchive}
-                      className="w-full flex items-center justify-center gap-1.5 rounded-xl py-2.5 px-3 text-xs font-bold transition-all hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                      className="w-full flex items-center justify-center gap-1.5 rounded-xl py-2 px-3 text-xs font-bold transition-all hover:opacity-90 active:scale-[0.98] cursor-pointer"
                       style={{
                         backgroundColor: "var(--accent-burgundy)",
                         color: "#FFFDF8",
@@ -1438,7 +1465,7 @@ export function FigureReaderClient({
                       type="button"
                       onClick={openFirstEvidence}
                       onPointerEnter={prefetchModal}
-                      className="w-full flex items-center justify-center gap-1.5 rounded-xl border py-2 px-3 text-xs font-bold transition-all hover:opacity-85 cursor-pointer"
+                      className="w-full flex items-center justify-center gap-1.5 rounded-xl border py-1.5 px-3 text-xs font-bold transition-all hover:opacity-85 cursor-pointer"
                       style={{
                         backgroundColor: "var(--accent-gold-soft)",
                         borderColor: "var(--border-strong)",
@@ -1454,13 +1481,13 @@ export function FigureReaderClient({
 
               {/* Compact Font Size Control */}
               <div
-                className="rounded-xl border p-3"
+                className="shrink-0 rounded-xl border p-2.5"
                 style={{
                   backgroundColor: "var(--bg-surface)",
                   borderColor: "var(--border-warm)",
                 }}
               >
-                <div className="flex items-center justify-between text-xs font-semibold mb-2">
+                <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
                   <span style={{ color: "var(--ink-secondary)" }}>حجم الخط</span>
                   <span
                     className="tabular-nums"
@@ -1473,7 +1500,7 @@ export function FigureReaderClient({
                   <button
                     type="button"
                     onClick={() => setFontScale(fontScale - 0.08)}
-                    className="flex-1 rounded-lg border py-1.5 text-xs font-bold hover:opacity-80 cursor-pointer"
+                    className="flex-1 rounded-lg border py-1 text-xs font-bold hover:opacity-80 cursor-pointer"
                     style={{
                       backgroundColor: "var(--bg-subtle)",
                       borderColor: "var(--border-warm)",
@@ -1484,7 +1511,7 @@ export function FigureReaderClient({
                   <button
                     type="button"
                     onClick={() => setFontScale(1)}
-                    className="rounded-lg border px-2.5 py-1.5 text-xs hover:opacity-80 cursor-pointer"
+                    className="rounded-lg border px-2.5 py-1 text-xs hover:opacity-80 cursor-pointer"
                     style={{ borderColor: "var(--border-warm)" }}
                   >
                     100%
@@ -1492,7 +1519,7 @@ export function FigureReaderClient({
                   <button
                     type="button"
                     onClick={() => setFontScale(fontScale + 0.08)}
-                    className="flex-1 rounded-lg border py-1.5 text-xs font-bold hover:opacity-80 cursor-pointer"
+                    className="flex-1 rounded-lg border py-1 text-xs font-bold hover:opacity-80 cursor-pointer"
                     style={{
                       backgroundColor: "var(--bg-subtle)",
                       borderColor: "var(--border-warm)",
@@ -1503,31 +1530,35 @@ export function FigureReaderClient({
                 </div>
               </div>
 
-              {/* Scrollable TOC (never clips off-screen on laptops) */}
+              {/* Scrollable TOC (flex-constrained to remaining viewport height; never overflows screen) */}
               {figure.toc.length > 0 && (
                 <nav
-                  className="rounded-xl border p-3.5"
+                  className="min-h-0 flex flex-col overflow-hidden rounded-xl border p-3"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border-warm)",
                   }}
                 >
                   <h2
-                    className="mb-2.5 flex items-center gap-2 text-xs font-bold"
+                    className="shrink-0 mb-2 flex items-center gap-2 text-xs font-bold"
                     style={{ color: "var(--accent-gold)" }}
                   >
                     <List className="w-3.5 h-3.5" />
                     <span>محاور الدراسة</span>
                   </h2>
-                  <ul className="space-y-1 text-xs leading-relaxed max-h-[calc(100vh-29rem)] overflow-y-auto pl-1">
+                  <ul
+                    ref={desktopTocListRef}
+                    className="relative min-h-0 overflow-y-auto overscroll-contain space-y-0.5 text-xs leading-snug pl-1 pb-1"
+                  >
                     {figure.toc.map((item) => {
                       const active = activeSectionId === item.id;
                       return (
                         <li key={item.id}>
                           <button
                             type="button"
+                            data-toc-id={item.id}
                             onClick={() => jumpToSection(item.id)}
-                            className="w-full text-right rounded-lg px-2.5 py-2 transition-colors cursor-pointer"
+                            className="w-full text-right rounded-lg px-2.5 py-1.5 transition-colors cursor-pointer"
                             style={{
                               backgroundColor: active
                                 ? "var(--accent-gold-soft)"

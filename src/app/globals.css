@@ -633,3 +633,8 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Archival dark hero search placeholder contrast */
+.archival-hero-input::placeholder {
+  color: rgba(214, 200, 180, 0.72);
+}

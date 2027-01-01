@@ -19,13 +19,21 @@ export function SiteFooter({ settings }: SiteFooterProps) {
 
   return (
     <footer
-      className="border-t py-8 text-xs"
+      className="relative border-t py-8 text-xs"
       style={{
         borderColor: "var(--border-warm)",
         backgroundColor: "var(--bg-surface)",
         color: "var(--ink-muted)",
       }}
     >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
+        style={{
+          background:
+            "linear-gradient(90deg, transparent 0%, rgba(213, 169, 86, 0.5) 30%, rgba(123, 36, 42, 0.55) 50%, rgba(213, 169, 86, 0.5) 70%, transparent 100%)",
+        }}
+      />
       <div className="mx-auto max-w-6xl px-4 space-y-5">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">

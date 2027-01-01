@@ -120,40 +120,130 @@ export function HomeLibraryClient({
 
   return (
     <main>
-      {/* Branded Editorial Hero (compact mobile-first so dossiers stay near the fold) */}
+      {/* Cinematic Archival Cover Hero (matches Matn brand covers across all themes) */}
       <section
-        className="border-b manuscript-bg"
-        style={{ borderColor: "var(--border-warm)" }}
+        className="relative overflow-hidden border-b bg-[#0B0907]"
+        style={{ borderColor: "rgba(213, 169, 86, 0.35)" }}
       >
-        <div className="mx-auto max-w-5xl px-3.5 py-5 sm:px-4 sm:py-11 text-center">
-          {/* Unified Emblem Badge */}
+        {/* Optimized Archival Library Backdrop */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/hero-archival-bg.webp"
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[center_64%] sm:object-[center_58%] opacity-90 select-none"
+        />
+
+        {/* Balanced Obsidian Radial Scrim (keeps books/scrolls visible on flanks, AAA contrast in center) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 68% 82% at 50% 46%, rgba(10, 8, 6, 0.82) 0%, rgba(11, 9, 7, 0.68) 52%, rgba(10, 8, 6, 0.42) 86%, rgba(8, 6, 5, 0.7) 100%)",
+          }}
+        />
+
+        {/* Warm Gold & Crimson Ambient Center Aura */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[320px] w-[360px] sm:h-[380px] sm:w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(213, 169, 86, 0.2) 0%, rgba(184, 41, 49, 0.11) 48%, transparent 74%)",
+          }}
+        />
+
+        {/* Subtle Islamic 8-Pointed Geometric Filigree Watermark */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 400 400"
+          fill="none"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[310px] w-[310px] sm:h-[460px] sm:w-[460px] -translate-x-1/2 -translate-y-1/2 opacity-[0.13] sm:opacity-[0.09] select-none"
+        >
+          <circle cx="200" cy="200" r="186" stroke="#D5A956" strokeWidth="1.2" />
+          <circle
+            cx="200"
+            cy="200"
+            r="172"
+            stroke="#D5A956"
+            strokeWidth="0.7"
+            strokeDasharray="4 6"
+          />
+          <circle cx="200" cy="200" r="142" stroke="#B82931" strokeWidth="1" />
+          <rect x="82" y="82" width="236" height="236" stroke="#D5A956" strokeWidth="1.2" />
+          <rect
+            x="82"
+            y="82"
+            width="236"
+            height="236"
+            stroke="#D5A956"
+            strokeWidth="1.2"
+            transform="rotate(45 200 200)"
+          />
+        </svg>
+
+        {/* Illuminated Museum Corner Hairline Frame (mobile + desktop) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-2.5 sm:inset-3 rounded-lg border"
+          style={{ borderColor: "rgba(213, 169, 86, 0.22)" }}
+        >
+          <span className="absolute -top-px -left-px h-3.5 w-3.5 sm:h-5 sm:w-5 border-t-2 border-l-2 border-[#F6D98B]/70" />
+          <span className="absolute -top-px -right-px h-3.5 w-3.5 sm:h-5 sm:w-5 border-t-2 border-r-2 border-[#F6D98B]/70" />
+          <span className="absolute -bottom-px -left-px h-3.5 w-3.5 sm:h-5 sm:w-5 border-b-2 border-l-2 border-[#F6D98B]/70" />
+          <span className="absolute -bottom-px -right-px h-3.5 w-3.5 sm:h-5 sm:w-5 border-b-2 border-r-2 border-[#F6D98B]/70" />
+        </div>
+
+        {/* Hero Foreground Content */}
+        <div className="relative z-10 mx-auto max-w-4xl px-5 py-5 sm:px-6 sm:py-11 text-center">
+          {/* Unified Medallion Emblem + Crimson-Gold Eyebrow */}
           {!lockSection ? (
-            <div className="mb-2.5 sm:mb-3 flex flex-col items-center gap-2">
-              <div className="drop-shadow-md">
-                <BrandLogoMark size={54} className="sm:w-16 sm:h-16" />
-              </div>
+            <div className="mb-2.5 sm:mb-4 flex flex-col items-center gap-2 sm:gap-2.5">
               <div
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 sm:px-3.5 sm:py-1 text-[11px] sm:text-xs font-semibold"
+                className="rounded-full p-[3px]"
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-strong)",
-                  color: "var(--accent-gold)",
+                  background:
+                    "linear-gradient(145deg, #F6D98B 0%, #D5A956 50%, #7E2027 100%)",
+                  boxShadow:
+                    "0 10px 30px rgba(0, 0, 0, 0.8), 0 0 28px rgba(213, 169, 86, 0.28)",
                 }}
               >
-                <Library className="w-3.5 h-3.5" />
+                <span className="block sm:hidden">
+                  <BrandLogoMark size={58} />
+                </span>
+                <span className="hidden sm:block">
+                  <BrandLogoMark size={70} />
+                </span>
+              </div>
+
+              <div
+                className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border px-3 py-0.5 sm:px-3.5 sm:py-1 text-[11px] sm:text-xs font-semibold backdrop-blur-sm"
+                style={{
+                  background:
+                    "linear-gradient(135deg, rgba(184, 41, 49, 0.34) 0%, rgba(123, 36, 42, 0.24) 100%)",
+                  borderColor: "rgba(213, 169, 86, 0.48)",
+                  color: "#F6D98B",
+                }}
+              >
+                <Library className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {settings.brandTagline ||
-                    "موسوعة التاريخ الإسلامي المحقّق بالوثائق المصوّرة"}
+                    "منصّة التوثيق والتحقيق التاريخي بالوثائق المصوّرة"}
                 </span>
               </div>
             </div>
           ) : (
             <div
-              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold mb-2.5"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold mb-2.5 sm:mb-3 backdrop-blur-sm"
               style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-strong)",
-                color: "var(--accent-burgundy)",
+                background:
+                  "linear-gradient(135deg, rgba(184, 41, 49, 0.36) 0%, rgba(123, 36, 42, 0.25) 100%)",
+                borderColor: "rgba(213, 169, 86, 0.5)",
+                color: "#F6D98B",
               }}
             >
               <SectionIcon section={lockSection} className="w-3.5 h-3.5" />
@@ -161,46 +251,58 @@ export function HomeLibraryClient({
             </div>
           )}
 
+          {/* Editorial Title */}
           <h1
-            className="font-editorial text-2xl sm:text-5xl font-bold leading-tight"
-            style={{ color: "var(--ink-primary)" }}
+            className="font-editorial text-[34px] sm:text-5xl font-bold leading-snug tracking-tight"
+            style={{
+              color: "#FFF8EB",
+              textShadow:
+                "0 6px 24px rgba(0, 0, 0, 0.92), 0 0 24px rgba(213, 169, 86, 0.2)",
+            }}
           >
             {activeSectionMeta ? activeSectionMeta.title : settings.siteTitle}
           </h1>
 
+          {/* Ornamental Gold-Crimson Diamond Rule */}
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2 sm:mt-3 flex w-40 sm:w-64 items-center justify-center gap-2.5"
+          >
+            <span className="h-[1.5px] flex-1 bg-gradient-to-l from-[#F6D98B] via-[#D5A956]/70 to-transparent" />
+            <span className="h-2 w-2 rotate-45 border border-[#F6D98B] bg-[#B82931] shadow-[0_0_10px_rgba(213,169,86,0.55)]" />
+            <span className="h-[1.5px] flex-1 bg-gradient-to-r from-[#F6D98B] via-[#D5A956]/70 to-transparent" />
+          </div>
+
           {activeSectionMeta ? (
-            <p
-              className="mt-2 text-xs sm:text-lg max-w-2xl mx-auto leading-relaxed"
-              style={{ color: "var(--ink-secondary)" }}
-            >
+            <p className="mt-2 text-xs sm:text-base max-w-2xl mx-auto leading-relaxed text-[#E3D8C6]">
               {activeSectionMeta.description}
             </p>
           ) : (
             <>
               {settings.siteSubtitle && (
                 <p
-                  className="mt-1.5 sm:mt-2 font-editorial text-sm sm:text-2xl max-w-2xl mx-auto leading-relaxed"
-                  style={{ color: "var(--accent-burgundy)" }}
+                  className="mt-1.5 sm:mt-2.5 font-editorial text-[15px] sm:text-2xl max-w-2xl mx-auto leading-relaxed"
+                  style={{
+                    color: "#F6D98B",
+                    textShadow: "0 2px 12px rgba(0, 0, 0, 0.85)",
+                  }}
                 >
                   {settings.siteSubtitle}
                 </p>
               )}
               {settings.siteDescription && (
-                <p
-                  className="hidden sm:block mt-2.5 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed"
-                  style={{ color: "var(--ink-secondary)" }}
-                >
+                <p className="hidden sm:block mt-2 text-sm sm:text-[15px] max-w-2xl mx-auto leading-relaxed text-[#DDD1BE]">
                   {settings.siteDescription}
                 </p>
               )}
             </>
           )}
 
-          {/* Mobile-First 44px Search Bar with Clear Button */}
-          <div className="mt-4 sm:mt-7 mx-auto max-w-xl relative">
+          {/* Frosted Obsidian-Gold Search Bar */}
+          <div className="mt-3.5 sm:mt-6 mx-auto max-w-xl relative">
             <Search
-              className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4"
-              style={{ color: "var(--ink-muted)" }}
+              className="pointer-events-none absolute right-3.5 top-1/2 z-10 -translate-y-1/2 w-4 h-4"
+              style={{ color: "#E5BE67" }}
             />
             <input
               type="text"
@@ -211,11 +313,13 @@ export function HomeLibraryClient({
                   ? `ابحث داخل قسم ${activeSectionMeta.title}...`
                   : "ابحث عن شخصية، حدث تاريخي، معركة، أو حقبة..."
               }
-              className="w-full min-h-[44px] rounded-2xl border py-2.5 sm:py-3 pr-10 pl-10 text-sm sm:text-base shadow-xs outline-none transition-all focus:border-[var(--accent-gold)]"
+              className="archival-hero-input relative w-full min-h-[44px] sm:min-h-[46px] rounded-2xl border py-2.5 sm:py-3 pr-10 pl-10 text-sm sm:text-base backdrop-blur-md outline-none transition-all focus:border-[#F6D98B] focus:ring-2 focus:ring-[#D5A956]/30"
               style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-strong)",
-                color: "var(--ink-primary)",
+                backgroundColor: "rgba(20, 16, 13, 0.84)",
+                borderColor: "rgba(213, 169, 86, 0.5)",
+                color: "#FFF8EB",
+                boxShadow:
+                  "0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 248, 235, 0.06)",
               }}
             />
             {search && (
@@ -223,45 +327,44 @@ export function HomeLibraryClient({
                 type="button"
                 onClick={() => setSearch("")}
                 aria-label="مسح البحث"
-                className="absolute left-2 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer"
-                style={{ color: "var(--ink-muted)" }}
+                className="absolute left-2 top-1/2 z-10 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg cursor-pointer text-[#D5A956] hover:bg-white/10 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          {/* Stats */}
-          <div
-            className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 text-xs sm:text-sm"
-            style={{ color: "var(--ink-muted)" }}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <BookMarked
-                className="w-3.5 h-3.5"
-                style={{ color: "var(--accent-gold)" }}
-              />
-              <strong style={{ color: "var(--ink-primary)" }}>
-                {filtered.length}
-              </strong>{" "}
-              {filtered.length === 1 ? "ملف موثّق" : "ملفات موثّقة"}
-            </span>
-            <span className="opacity-35">•</span>
-            <span className="inline-flex items-center gap-1.5">
-              <FileImage
-                className="w-3.5 h-3.5"
-                style={{ color: "var(--accent-burgundy)" }}
-              />
-              <strong style={{ color: "var(--ink-primary)" }}>
-                {lockSection
-                  ? sectionCounts[lockSection].docs
-                  : totalDocs}
-              </strong>{" "}
-              وثيقة مصوّرة من أمهات الكتب
-            </span>
+          {/* Archival Stats Pill */}
+          <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2">
+            <div
+              className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 sm:gap-3 rounded-2xl sm:rounded-full border px-3.5 py-1.5 sm:px-4 text-[11.5px] sm:text-sm backdrop-blur-sm"
+              style={{
+                backgroundColor: "rgba(18, 14, 11, 0.74)",
+                borderColor: "rgba(213, 169, 86, 0.32)",
+                color: "#D5C8B5",
+              }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <BookMarked className="w-3.5 h-3.5 text-[#F6D98B]" />
+                <strong className="text-[#FFF8EB] tabular-nums">
+                  {filtered.length}
+                </strong>{" "}
+                {filtered.length === 1 ? "ملف موثّق" : "ملفات موثّقة"}
+              </span>
+              <span className="text-[#D5A956]/40">•</span>
+              <span className="inline-flex items-center gap-1.5">
+                <FileImage className="w-3.5 h-3.5 text-[#E5737A]" />
+                <strong className="text-[#FFF8EB] tabular-nums">
+                  {lockSection
+                    ? sectionCounts[lockSection].docs
+                    : totalDocs}
+                </strong>{" "}
+                وثيقة مصوّرة من أمهات الكتب
+              </span>
+            </div>
           </div>
 
-          {/* Site-wide YouTube Channel + Shorts Social Accounts (auto-shown once added in /admin) */}
+          {/* Site-wide Social Accounts styled in Luminous Obsidian-Gold Glass */}
           {siteSocials.length > 0 && (
             <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
               {siteSocials.map((s) => (
@@ -270,14 +373,17 @@ export function HomeLibraryClient({
                   href={s.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold active:scale-95 transition-all hover:opacity-90"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold backdrop-blur-sm active:scale-95 transition-all hover:border-[#F6D98B] hover:bg-[#231C15]/90"
                   style={{
-                    backgroundColor: s.accentBg,
-                    borderColor: s.accentBorder,
-                    color: s.accentColor,
+                    backgroundColor: "rgba(22, 18, 14, 0.78)",
+                    borderColor: "rgba(213, 169, 86, 0.38)",
+                    color: "#F6E7C8",
                   }}
                 >
-                  <SocialPlatformIcon platform={s.platform} className="w-3.5 h-3.5" />
+                  <SocialPlatformIcon
+                    platform={s.platform}
+                    className="w-3.5 h-3.5 text-[#F6D98B]"
+                  />
                   <span>
                     {s.platform === "youtube" ? "قناة يوتيوب" : s.label}
                   </span>
@@ -286,6 +392,16 @@ export function HomeLibraryClient({
             </div>
           )}
         </div>
+
+        {/* Bottom Gold-Crimson Signature Hairline Transition */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
+          style={{
+            background:
+              "linear-gradient(90deg, transparent 0%, rgba(213, 169, 86, 0.65) 28%, rgba(184, 41, 49, 0.85) 50%, rgba(213, 169, 86, 0.65) 72%, transparent 100%)",
+          }}
+        />
       </section>
 
       {/* 4-Section Showcase: Horizontal snap-scroll strip on mobile (keeps personage cards above fold!), 4-col grid on desktop */}
@@ -328,7 +444,7 @@ export function HomeLibraryClient({
                       setSelectedSection(isSelected ? "all" : sec.key);
                     }
                   }}
-                  className="group relative flex min-w-[205px] snap-start shrink-0 sm:min-w-0 sm:shrink flex-col justify-between rounded-2xl border p-3.5 sm:p-4 transition-all duration-200 cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-md"
+                  className="group relative flex w-[238px] snap-start shrink-0 sm:w-auto sm:min-w-0 sm:shrink flex-col justify-between rounded-2xl border p-3.5 sm:p-4 transition-all duration-200 cursor-pointer active:scale-[0.98] hover:-translate-y-0.5 hover:shadow-md"
                   style={{
                     backgroundColor: isSelected
                       ? "var(--accent-burgundy-soft)"
@@ -521,7 +637,7 @@ export function HomeLibraryClient({
                       background:
                         figure.coverThumb || figure.coverImage
                           ? "var(--bg-subtle)"
-                          : "linear-gradient(135deg, var(--bg-subtle) 0%, var(--bg-quote) 60%, var(--accent-gold-soft) 100%)",
+                          : "#110E0B",
                     }}
                   >
                     {figure.coverThumb || figure.coverImage ? (
@@ -534,46 +650,84 @@ export function HomeLibraryClient({
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="relative flex flex-col items-center justify-center px-5 text-center">
+                      <>
+                        {/* Archival Fallback Backdrop matching Brand Cover */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/brand/hero-archival-bg.webp"
+                          alt=""
+                          aria-hidden="true"
+                          loading="lazy"
+                          decoding="async"
+                          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-500 group-hover:scale-105"
+                        />
                         <div
-                          className="mb-1.5 flex h-11 w-11 items-center justify-center rounded-full border-2"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0"
                           style={{
-                            borderColor: "var(--accent-gold)",
-                            backgroundColor: "var(--bg-surface)",
-                            color: "var(--accent-burgundy)",
+                            background:
+                              "radial-gradient(ellipse 75% 80% at 50% 50%, rgba(12, 9, 7, 0.72) 0%, rgba(10, 8, 6, 0.88) 100%)",
                           }}
-                        >
-                          <SectionIcon
-                            section={figure.section}
-                            className="w-5 h-5"
-                          />
-                        </div>
-                        <span
-                          className="font-editorial text-2xl font-bold leading-snug"
-                          style={{ color: "var(--ink-primary)" }}
-                        >
-                          {figure.displayName}
-                        </span>
-                        {figure.era && (
-                          <span
-                            className="mt-1 text-[11px] font-medium"
-                            style={{ color: "var(--ink-muted)" }}
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-2.5 rounded-lg border"
+                          style={{ borderColor: "rgba(213, 169, 86, 0.24)" }}
+                        />
+                        <div className="relative z-10 flex flex-col items-center justify-center px-5 text-center">
+                          <div
+                            className="mb-2 flex h-11 w-11 items-center justify-center rounded-full border"
+                            style={{
+                              borderColor: "rgba(246, 217, 139, 0.65)",
+                              background:
+                                "linear-gradient(135deg, rgba(184, 41, 49, 0.42) 0%, rgba(22, 17, 13, 0.9) 100%)",
+                              color: "#F6D98B",
+                              boxShadow: "0 6px 18px rgba(0,0,0,0.6)",
+                            }}
                           >
-                            {figure.era}
+                            <SectionIcon
+                              section={figure.section}
+                              className="w-5 h-5"
+                            />
+                          </div>
+                          <span
+                            className="font-editorial text-2xl font-bold leading-snug"
+                            style={{
+                              color: "#FFF8EB",
+                              textShadow: "0 3px 14px rgba(0,0,0,0.9)",
+                            }}
+                          >
+                            {figure.displayName}
                           </span>
-                        )}
-                      </div>
+                          {figure.era && (
+                            <span
+                              className="mt-1 text-[11px] font-medium"
+                              style={{ color: "#E5C57B" }}
+                            >
+                              {figure.era}
+                            </span>
+                          )}
+                        </div>
+                      </>
                     )}
 
                     {/* Section Badge (Top-Right) */}
                     <span
-                      className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-sm"
-                      style={{
-                        backgroundColor:
-                          "color-mix(in srgb, var(--bg-surface) 92%, transparent)",
-                        borderColor: "var(--border-strong)",
-                        color: "var(--accent-burgundy)",
-                      }}
+                      className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-sm"
+                      style={
+                        figure.coverThumb || figure.coverImage
+                          ? {
+                              backgroundColor:
+                                "color-mix(in srgb, var(--bg-surface) 92%, transparent)",
+                              borderColor: "var(--border-strong)",
+                              color: "var(--accent-burgundy)",
+                            }
+                          : {
+                              backgroundColor: "rgba(18, 14, 11, 0.82)",
+                              borderColor: "rgba(213, 169, 86, 0.42)",
+                              color: "#F6D98B",
+                            }
+                      }
                     >
                       <SectionIcon
                         section={figure.section}

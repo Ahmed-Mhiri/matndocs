@@ -27,7 +27,7 @@ export async function generateMetadata({
   if (!figure) return { title: "غير موجود" };
 
   const description = figure.summary || figure.subtitle;
-  const ogImage = figure.coverImage || "/brand/youtube-avatar-800.jpg";
+  const ogImage = figure.coverImage || "/brand/covers/og-cover.jpg";
 
   return {
     title: figure.title,

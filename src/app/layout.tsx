@@ -43,9 +43,9 @@ export async function generateMetadata(): Promise<Metadata> {
       description: settings.siteDescription || settings.siteSubtitle,
       images: [
         {
-          url: "/brand/youtube-avatar-800.jpg",
-          width: 800,
-          height: 800,
+          url: "/brand/covers/og-cover.jpg",
+          width: 1200,
+          height: 630,
           alt: settings.siteTitle,
         },
       ],
@@ -54,7 +54,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: settings.siteTitle,
       description: settings.siteDescription || settings.siteSubtitle,
-      images: ["/brand/youtube-avatar-800.jpg"],
+      images: ["/brand/covers/og-cover.jpg"],
     },
   };
 }

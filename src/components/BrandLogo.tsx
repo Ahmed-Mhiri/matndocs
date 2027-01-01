@@ -27,7 +27,7 @@ export function BrandLogoMark({
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={size <= 80 ? "/brand/logo-emblem-96.webp" : "/brand/logo-emblem.png"}
+        src={size <= 56 ? "/brand/logo-emblem-96.webp" : "/brand/logo-emblem.png"}
         alt=""
         width={size}
         height={size}
